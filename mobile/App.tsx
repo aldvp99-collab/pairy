@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { SafeAreaView, StatusBar, StyleSheet } from 'react-native';
+import { SafeAreaView, StatusBar } from 'react-native';
+import { MainTab } from './src/components/MainNavigation';
 import { AuthScreen } from './src/screens/AuthScreen';
+import { ChatScreen } from './src/screens/ChatScreen';
+import { HideoutScreen } from './src/screens/HideoutScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { HobbyScreen } from './src/screens/HobbyScreen';
+import { LikesScreen } from './src/screens/LikesScreen';
 import { ProfileModal } from './src/screens/ProfileModal';
 import { SignupScreen } from './src/screens/SignupScreen';
 import { WelcomeScreen } from './src/screens/WelcomeScreen';
-import { colors } from './src/theme';
+import { colors } from './assets/styles/theme';
+import { styles } from './assets/styles/App.styles';
 
-type Screen = 'welcome' | 'auth' | 'signup' | 'home';
+type Screen = 'welcome' | 'auth' | 'signup' | 'main';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('welcome');
   const [signupStep, setSignupStep] = useState(1);
+  const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [profileOpen, setProfileOpen] = useState(false);
 
   return (
@@ -24,7 +31,7 @@ export default function App() {
 
       {screen === 'auth' && (
         <AuthScreen
-          onLogin={() => setScreen('home')}
+          onLogin={() => setScreen('main')}
           onSignup={() => {
             setSignupStep(1);
             setScreen('signup');
@@ -42,14 +49,35 @@ export default function App() {
           }
           onNext={() =>
             signupStep === 4
-              ? setScreen('home')
+              ? setScreen('main')
               : setSignupStep(current => current + 1)
           }
         />
       )}
 
-      {screen === 'home' && (
-        <HomeScreen onProfile={() => setProfileOpen(true)} />
+      {screen === 'main' && activeTab === 'home' && (
+        <HomeScreen
+          onProfile={() => setProfileOpen(true)}
+          onNavigate={setActiveTab}
+        />
+      )}
+      {screen === 'main' && activeTab === 'hobby' && (
+        <HobbyScreen onNavigate={setActiveTab} />
+      )}
+      {screen === 'main' && activeTab === 'likes' && (
+        <LikesScreen onNavigate={setActiveTab} />
+      )}
+      {screen === 'main' && activeTab === 'chat' && (
+        <ChatScreen onNavigate={setActiveTab} />
+      )}
+      {screen === 'main' && activeTab === 'hideout' && (
+        <HideoutScreen
+          onNavigate={setActiveTab}
+          onWithdrawComplete={() => {
+            setActiveTab('home');
+            setScreen('auth');
+          }}
+        />
       )}
 
       <ProfileModal
@@ -59,11 +87,3 @@ export default function App() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});
-
