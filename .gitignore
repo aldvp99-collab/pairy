@@ -1,0 +1,62 @@
+# ========================================
+# OS
+# ========================================
+.DS_Store
+Thumbs.db
+
+# ========================================
+# IDE
+# ========================================
+.idea/
+*.iml
+
+.vscode/
+.project
+.classpath
+.settings/
+
+# ========================================
+# Environment variables
+# ========================================
+.env
+.env.*
+!.env.example
+
+# ========================================
+# Logs
+# ========================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ========================================
+# Mobile - Node / Expo
+# ========================================
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo-shared/
+mobile/dist/
+mobile/web-build/
+mobile/coverage/
+mobile/*.tsbuildinfo
+
+# React Native native builds
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/ios/Pods/
+mobile/ios/build/
+
+# ========================================
+# Backend - Spring Boot / Gradle
+# ========================================
+backend/.gradle/
+backend/build/
+backend/out/
+backend/bin/
+
+# ========================================
+# Docker
+# ========================================
+*.pid
