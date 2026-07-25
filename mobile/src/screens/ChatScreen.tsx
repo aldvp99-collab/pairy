@@ -1,0 +1,320 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { MainNavigation, MainTab } from '../components/MainNavigation';
+import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
+import { ChatBubbleIcon } from '../../assets/icons';
+import { colors } from '../../assets/styles/theme';
+import { styles } from '../../assets/styles/screens/ChatScreen.styles';
+import { ChatRoomScreen, ChatRoomInfo } from './ChatRoomScreen';
+import { CreateGroupChatScreen } from './CreateGroupChatScreen';
+
+type ChatMode = 'direct' | 'group' | 'voice';
+
+const directChats = [
+  {
+    emoji: '🧑🏻‍🎨',
+    name: '윤서',
+    message: '저도 그 전시 궁금했어요! 이번 주말은 어때요?',
+    time: '오후 8:42',
+    unread: 2,
+    color: colors.yellow,
+  },
+  {
+    emoji: '🧑🏻‍🍳',
+    name: '정우',
+    message: '추천해주신 카페 다녀왔는데 정말 좋았어요 ☕',
+    time: '어제',
+    unread: 0,
+    color: colors.mintPale,
+  },
+  {
+    emoji: '🧑🏻‍🚀',
+    name: '도윤',
+    message: '오늘 저녁 게임 한 판 하실래요?',
+    time: '금요일',
+    unread: 0,
+    color: colors.lavender,
+  },
+];
+
+const initialGroupRooms = [
+  {
+    emoji: '⚾',
+    title: '야구 중계 같이 봐요!',
+    count: '3/10',
+    fee: '드링크 5개',
+    color: '#EAF2FF',
+  },
+  {
+    emoji: '🎬',
+    title: '2분기 애니 실적 토론방',
+    count: '1/10',
+    fee: '드링크 5개',
+    color: colors.lavender,
+  },
+  {
+    emoji: '💘',
+    title: '서로 이상형 말하고 소개해주기',
+    count: '7/10',
+    fee: '드링크 5개',
+    color: colors.coralPale,
+  },
+];
+
+type GroupRoom = (typeof initialGroupRooms)[number];
+
+export function ChatScreen({
+  onNavigate,
+}: {
+  onNavigate: (tab: MainTab) => void;
+}) {
+  const [mode, setMode] = useState<ChatMode>('direct');
+  const [selectedRoom, setSelectedRoom] = useState<ChatRoomInfo | null>(null);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [groupRooms, setGroupRooms] =
+    useState<GroupRoom[]>(initialGroupRooms);
+
+  if (creatingGroup) {
+    return (
+      <CreateGroupChatScreen
+        onBack={() => setCreatingGroup(false)}
+        onSubmit={({ title, emoji }) => {
+          setGroupRooms(current => [
+            {
+              emoji,
+              title,
+              count: '1/10',
+              fee: '드링크 5개',
+              color: colors.mintPale,
+            },
+            ...current,
+          ]);
+          setCreatingGroup(false);
+          setMode('group');
+        }}
+      />
+    );
+  }
+
+  if (selectedRoom) {
+    return (
+      <ChatRoomScreen
+        room={selectedRoom}
+        onBack={() => setSelectedRoom(null)}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScreenHeader
+        eyebrow="PAIRY TALK"
+        title="대화"
+        description="취향이 통하는 사람과 편안한 대화를 시작해요."
+        icon={
+          <ChatBubbleIcon
+            size={32}
+            color={colors.mintDark}
+            fillColor={colors.mint}
+          />
+        }
+      />
+      <SegmentTabs
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'direct', label: '채팅방' },
+          { value: 'group', label: '단톡방' },
+          { value: 'voice', label: '보이스톡' },
+        ]}
+      />
+
+      {mode === 'direct' && <DirectChats onOpenRoom={setSelectedRoom} />}
+      {mode === 'group' && (
+        <GroupChats
+          rooms={groupRooms}
+          onOpenRoom={setSelectedRoom}
+          onCreateRoom={() => setCreatingGroup(true)}
+        />
+      )}
+      {mode === 'voice' && <VoiceTalk />}
+      <MainNavigation activeTab="chat" onNavigate={onNavigate} />
+    </View>
+  );
+}
+
+function DirectChats({
+  onOpenRoom,
+}: {
+  onOpenRoom: (room: ChatRoomInfo) => void;
+}) {
+  return (
+    <ScrollView
+      contentContainerStyle={styles.scroll}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.search}>
+        <Text style={styles.searchIcon}>⌕</Text>
+        <Text style={styles.searchText}>대화 상대를 검색해보세요</Text>
+      </View>
+      {directChats.map(chat => (
+        <Pressable
+          key={chat.name}
+          style={styles.chatRow}
+          onPress={() =>
+            onOpenRoom({
+              title: chat.name,
+              emoji: chat.emoji,
+              subtitle: chat.message,
+              isGroup: false,
+            })
+          }
+        >
+          <View style={[styles.avatar, { backgroundColor: chat.color }]}>
+            <Text style={styles.avatarEmoji}>{chat.emoji}</Text>
+            <View style={styles.online} />
+          </View>
+          <View style={styles.chatCopy}>
+            <View style={styles.chatTitleRow}>
+              <Text style={styles.chatName}>{chat.name}</Text>
+              <Text style={styles.chatTime}>{chat.time}</Text>
+            </View>
+            <Text style={styles.chatMessage} numberOfLines={1}>
+              {chat.message}
+            </Text>
+          </View>
+          {chat.unread > 0 && (
+            <View style={styles.unread}>
+              <Text style={styles.unreadText}>{chat.unread}</Text>
+            </View>
+          )}
+        </Pressable>
+      ))}
+      <View style={styles.safety}>
+        <Text style={styles.safetyEmoji}>🛟</Text>
+        <View style={styles.safetyCopy}>
+          <Text style={styles.safetyTitle}>Pairy가 대화를 지켜드려요</Text>
+          <Text style={styles.safetyText}>
+            불편한 메시지는 길게 눌러 바로 신고할 수 있어요.
+          </Text>
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function GroupChats({
+  rooms,
+  onOpenRoom,
+  onCreateRoom,
+}: {
+  rooms: GroupRoom[];
+  onOpenRoom: (room: ChatRoomInfo) => void;
+  onCreateRoom: () => void;
+}) {
+  return (
+    <ScrollView
+      contentContainerStyle={styles.scroll}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.groupIntro}>
+        <View>
+          <Text style={styles.groupIntroTitle}>지금 대화가 활발해요</Text>
+          <Text style={styles.groupIntroText}>관심 있는 주제에 가볍게 참여해보세요.</Text>
+        </View>
+        <Text style={styles.groupIntroEmoji}>🔥</Text>
+      </View>
+      {rooms.map(room => (
+        <Pressable
+          key={room.title}
+          style={styles.room}
+          onPress={() =>
+            onOpenRoom({
+              title: room.title,
+              emoji: room.emoji,
+              subtitle: `참여 ${room.count} · 입장비 ${room.fee}`,
+              isGroup: true,
+            })
+          }
+        >
+          <View style={[styles.roomIcon, { backgroundColor: room.color }]}>
+            <Text style={styles.roomEmoji}>{room.emoji}</Text>
+          </View>
+          <View style={styles.roomCopy}>
+            <Text style={styles.roomTitle}>{room.title}</Text>
+            <Text style={styles.roomMeta}>
+              참여 {room.count} · 입장비 {room.fee}
+            </Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+      ))}
+      <Pressable
+        style={styles.createRoom}
+        onPress={onCreateRoom}
+        accessibilityRole="button"
+        accessibilityLabel="새 단톡방 만들기"
+      >
+        <Text style={styles.createRoomText}>＋ 새 단톡방 만들기</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function VoiceTalk() {
+  const [matching, setMatching] = useState(false);
+  const [target, setTarget] = useState<'male' | 'female' | 'all'>('all');
+
+  const targets = [
+    { key: 'male' as const, emoji: '🧑🏻', label: '남성' },
+    { key: 'female' as const, emoji: '👩🏻', label: '여성' },
+    { key: 'all' as const, emoji: '🫶', label: '모두' },
+  ];
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.voiceScroll}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.voiceCard}>
+        <Text style={styles.voiceEyebrow}>30초 취향 보이스톡</Text>
+        <Text style={styles.voiceTitle}>
+          {matching ? '취향이 닮은 사람을\n찾고 있어요' : '누구와 이야기할까요?'}
+        </Text>
+        <View style={styles.voicePeople}>
+          {targets.map(item => (
+            <Pressable
+              key={item.key}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: target === item.key }}
+              onPress={() => setTarget(item.key)}
+              style={[
+                styles.voicePerson,
+                target === item.key && styles.voicePersonActive,
+              ]}
+            >
+              <Text style={styles.voicePersonEmoji}>{item.emoji}</Text>
+              <Text style={styles.voicePersonLabel}>{item.label}</Text>
+              {target === item.key && (
+                <View style={styles.voiceCheck}>
+                  <Text style={styles.voiceCheckText}>✓</Text>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+        <Pressable
+          onPress={() => setMatching(current => !current)}
+          style={[styles.goButton, matching && styles.goButtonMatching]}
+        >
+          <Text style={styles.goButtonText}>{matching ? '•••' : 'GO'}</Text>
+        </Pressable>
+        <Text style={styles.voiceHint}>
+          {matching
+            ? '잠시만 기다려주세요. 곧 연결할게요.'
+            : '서로의 프로필은 대화가 끝난 뒤 공개돼요.'}
+        </Text>
+      </View>
+    </ScrollView>
+  );
+}
