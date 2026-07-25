@@ -1,7 +1,20 @@
 {
   "expo": {
     "name": "Pairy",
-    "slug": "pairy"
+    "slug": "pairy",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#F7FBF8"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F7FBF8"
+      }
+    }
   }
 }
-
