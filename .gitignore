@@ -41,7 +41,7 @@ mobile/dist/
 mobile/web-build/
 mobile/coverage/
 mobile/*.tsbuildinfo
-mobile/docs/wireframes/
+/docs/wireframes/
 
 # React Native native builds
 mobile/android/.gradle/
