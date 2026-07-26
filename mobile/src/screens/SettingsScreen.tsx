@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   Switch,
@@ -40,9 +41,11 @@ interface ToggleSettings {
 
 export function SettingsScreen({
   onBack,
+  onLogoutComplete,
   onWithdrawComplete,
 }: {
   onBack: () => void;
+  onLogoutComplete: () => void;
   onWithdrawComplete: () => void;
 }) {
   const [withdrawalOpen, setWithdrawalOpen] = useState(false);
@@ -59,6 +62,20 @@ export function SettingsScreen({
 
   const toggle = (key: keyof ToggleSettings) => {
     setSettings(current => ({ ...current, [key]: !current[key] }));
+  };
+
+  const requestLogout = () => {
+    Alert.alert(
+      '로그아웃하시겠습니까?',
+      '언제든 다시 로그인해 Pairy를 이용할 수 있어요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '확인',
+          onPress: onLogoutComplete,
+        },
+      ],
+    );
   };
 
   if (withdrawalOpen) {
@@ -234,7 +251,7 @@ export function SettingsScreen({
           />
         </SettingSection>
 
-        <Pressable style={styles.logoutButton}>
+        <Pressable style={styles.logoutButton} onPress={requestLogout}>
           <Text style={styles.logoutText}>로그아웃</Text>
         </Pressable>
         <Pressable

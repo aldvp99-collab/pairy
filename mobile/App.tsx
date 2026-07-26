@@ -73,6 +73,10 @@ export default function App() {
       {screen === 'main' && activeTab === 'hideout' && (
         <HideoutScreen
           onNavigate={setActiveTab}
+          onLogoutComplete={() => {
+            setActiveTab('home');
+            setScreen('auth');
+          }}
           onWithdrawComplete={() => {
             setActiveTab('home');
             setScreen('auth');

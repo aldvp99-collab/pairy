@@ -17,9 +17,11 @@ const drinkPacks = [
 
 export function HideoutScreen({
   onNavigate,
+  onLogoutComplete,
   onWithdrawComplete,
 }: {
   onNavigate: (tab: MainTab) => void;
+  onLogoutComplete: () => void;
   onWithdrawComplete: () => void;
 }) {
   const [mode, setMode] = useState<HideoutMode>('home');
@@ -28,6 +30,7 @@ export function HideoutScreen({
     return (
       <SettingsScreen
         onBack={() => setMode('home')}
+        onLogoutComplete={onLogoutComplete}
         onWithdrawComplete={onWithdrawComplete}
       />
     );
