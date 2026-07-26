@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,7 +9,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { styles } from '../../assets/styles/screens/ChatRoomScreen.styles';
+import { AppModal } from '../components/AppModal';
+import { ChatProfileScreen } from './ChatProfileScreen';
+import { VoiceCallScreen } from './VoiceCallScreen';
 
 export interface ChatRoomInfo {
   title: string;
@@ -23,6 +28,14 @@ interface ChatMessage {
   mine: boolean;
   sender?: string;
   time: string;
+  call?: { calleeName: string; calleeEmoji: string; duration: number };
+  media?: { uri: string; type: 'image' | 'video' };
+}
+
+function formatCallDuration(totalSeconds: number) {
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
 }
 
 const directMessages: ChatMessage[] = [
@@ -80,6 +93,19 @@ export function ChatRoomScreen({
   const [messages, setMessages] = useState<ChatMessage[]>(
     room.isGroup ? groupMessages : directMessages,
   );
+  const [profileTarget, setProfileTarget] = useState<{
+    name: string;
+    emoji: string;
+  } | null>(null);
+  const [callTarget, setCallTarget] = useState<{
+    name: string;
+    emoji: string;
+  } | null>(null);
+  const [pendingCallTarget, setPendingCallTarget] = useState<{
+    name: string;
+    emoji: string;
+  } | null>(null);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
 
   const sendMessage = () => {
     const trimmed = message.trim();
@@ -96,121 +122,314 @@ export function ChatRoomScreen({
     setMessage('');
   };
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.backButton}
-          accessibilityLabel="대화 목록으로 돌아가기"
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </Pressable>
-        <View style={styles.headerAvatar}>
-          <Text style={styles.headerEmoji}>{room.emoji}</Text>
-        </View>
-        <View style={styles.headerCopy}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {room.title}
-          </Text>
-          <Text style={styles.headerSubtitle}>
-            {room.isGroup ? '참여자들과 대화 중' : '현재 활동 중'}
-          </Text>
-        </View>
-        <Pressable style={styles.moreButton}>
-          <Text style={styles.moreText}>•••</Text>
-        </Pressable>
-      </View>
+  const sendMedia = (uri: string, type: 'image' | 'video') => {
+    setMessages(current => [
+      ...current,
+      { id: Date.now(), text: '', mine: true, time: '방금', media: { uri, type } },
+    ]);
+  };
 
-      <ScrollView
-        contentContainerStyle={styles.messages}
-        showsVerticalScrollIndicator={false}
+  const pickFromGallery = async (type: 'image' | 'video') => {
+    setAttachMenuOpen(false);
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: type === 'image' ? ['images'] : ['videos'],
+      quality: 0.7,
+    });
+    const asset = result.assets?.[0];
+    if (!result.canceled && asset) {
+      sendMedia(asset.uri, type);
+    }
+  };
+
+  const takePhoto = async () => {
+    setAttachMenuOpen(false);
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+    const asset = result.assets?.[0];
+    if (!result.canceled && asset) {
+      sendMedia(asset.uri, 'image');
+    }
+  };
+
+  let content: React.ReactNode;
+
+  if (callTarget) {
+    content = (
+      <VoiceCallScreen
+        name={callTarget.name}
+        emoji={callTarget.emoji}
+        onEnd={duration => {
+          setMessages(current => [
+            ...current,
+            {
+              id: Date.now(),
+              text: '',
+              mine: true,
+              time: '방금',
+              call: {
+                calleeName: callTarget.name,
+                calleeEmoji: callTarget.emoji,
+                duration,
+              },
+            },
+          ]);
+          setCallTarget(null);
+          setProfileTarget(null);
+        }}
+      />
+    );
+  } else if (profileTarget) {
+    content = (
+      <ChatProfileScreen
+        name={profileTarget.name}
+        emoji={profileTarget.emoji}
+        onBack={() => setProfileTarget(null)}
+        onStartCall={() => setPendingCallTarget(profileTarget)}
+      />
+    );
+  } else {
+    content = (
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.dateBadge}>
-          <Text style={styles.dateText}>오늘</Text>
-        </View>
-        {room.isGroup && (
-          <View style={styles.roomNotice}>
-            <Text style={styles.roomNoticeEmoji}>🌿</Text>
-            <Text style={styles.roomNoticeText}>
-              서로를 존중하며 취향 이야기를 나눠주세요.
+        <View style={styles.header}>
+          <Pressable
+            onPress={onBack}
+            style={styles.backButton}
+            accessibilityLabel="대화 목록으로 돌아가기"
+          >
+            <Text style={styles.backIcon}>‹</Text>
+          </Pressable>
+          <View style={styles.headerAvatar}>
+            <Text style={styles.headerEmoji}>{room.emoji}</Text>
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {room.title}
+            </Text>
+            <Text style={styles.headerSubtitle}>
+              {room.isGroup ? '참여자들과 대화 중' : '현재 활동 중'}
             </Text>
           </View>
-        )}
-        {messages.map(item => (
-          <View
-            key={item.id}
-            style={[
-              styles.messageRow,
-              item.mine && styles.messageRowMine,
-            ]}
-          >
-            {!item.mine && (
-              <View style={styles.messageAvatar}>
-                <Text style={styles.messageAvatarEmoji}>
-                  {room.isGroup ? '🐻' : room.emoji}
-                </Text>
-              </View>
-            )}
-            <View style={styles.messageContent}>
-              {!item.mine && item.sender && (
-                <Text style={styles.sender}>{item.sender}</Text>
-              )}
-              <View
-                style={[
-                  styles.bubble,
-                  item.mine ? styles.bubbleMine : styles.bubbleOther,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.messageText,
-                    item.mine && styles.messageTextMine,
-                  ]}
-                >
-                  {item.text}
-                </Text>
-              </View>
-              <Text
-                style={[styles.messageTime, item.mine && styles.messageTimeMine]}
-              >
-                {item.time}
+          <Pressable style={styles.moreButton}>
+            <Text style={styles.moreText}>•••</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          contentContainerStyle={styles.messages}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.dateBadge}>
+            <Text style={styles.dateText}>오늘</Text>
+          </View>
+          {room.isGroup && (
+            <View style={styles.roomNotice}>
+              <Text style={styles.roomNoticeEmoji}>🌿</Text>
+              <Text style={styles.roomNoticeText}>
+                서로를 존중하며 취향 이야기를 나눠주세요.
               </Text>
             </View>
-          </View>
-        ))}
-      </ScrollView>
+          )}
+          {messages.map(item => (
+            <View
+              key={item.id}
+              style={[
+                styles.messageRow,
+                item.mine && styles.messageRowMine,
+              ]}
+            >
+              {!item.mine && (
+                <Pressable
+                  style={styles.messageAvatar}
+                  onPress={() =>
+                    setProfileTarget({
+                      name: room.isGroup ? item.sender ?? '참여자' : room.title,
+                      emoji: room.isGroup ? '🐻' : room.emoji,
+                    })
+                  }
+                  accessibilityLabel={`${room.isGroup ? item.sender ?? '참여자' : room.title} 프로필 보기`}
+                >
+                  <Text style={styles.messageAvatarEmoji}>
+                    {room.isGroup ? '🐻' : room.emoji}
+                  </Text>
+                </Pressable>
+              )}
+              <View style={styles.messageContent}>
+                {!item.mine && item.sender && (
+                  <Text style={styles.sender}>{item.sender}</Text>
+                )}
+                {item.call ? (
+                  <Pressable
+                    style={styles.callCard}
+                    onPress={() =>
+                      setPendingCallTarget({
+                        name: item.call!.calleeName,
+                        emoji: item.call!.calleeEmoji,
+                      })
+                    }
+                    accessibilityLabel={`${item.call.calleeName}님에게 다시 보이스톡 걸기`}
+                  >
+                    <View style={styles.callIconWrap}>
+                      <Text style={styles.callIcon}>🎙️</Text>
+                    </View>
+                    <View style={styles.callCopy}>
+                      <Text style={styles.callTitle}>
+                        {item.call.calleeName}님에게 보이스톡을 걸었어요
+                      </Text>
+                      <Text style={styles.callDuration}>
+                        통화 시간 {formatCallDuration(item.call.duration)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ) : item.media ? (
+                  item.media.type === 'image' ? (
+                    <Image source={{ uri: item.media.uri }} style={styles.mediaImage} />
+                  ) : (
+                    <View style={styles.videoCard}>
+                      <Text style={styles.videoPlayIcon}>▶</Text>
+                      <Text style={styles.videoLabel}>동영상</Text>
+                    </View>
+                  )
+                ) : (
+                  <View
+                    style={[
+                      styles.bubble,
+                      item.mine ? styles.bubbleMine : styles.bubbleOther,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.messageText,
+                        item.mine && styles.messageTextMine,
+                      ]}
+                    >
+                      {item.text}
+                    </Text>
+                  </View>
+                )}
+                <Text
+                  style={[styles.messageTime, item.mine && styles.messageTimeMine]}
+                >
+                  {item.time}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
 
-      <View style={styles.composer}>
-        <Pressable style={styles.addButton}>
-          <Text style={styles.addText}>＋</Text>
-        </Pressable>
-        <View style={styles.inputWrap}>
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            onSubmitEditing={sendMessage}
-            placeholder="메시지를 입력해주세요"
-            placeholderTextColor="#9AA8A5"
-            style={styles.input}
-            returnKeyType="send"
-          />
+        {attachMenuOpen && (
+          <View style={styles.attachMenu}>
+            <Pressable
+              style={styles.attachOption}
+              onPress={() => pickFromGallery('image')}
+              accessibilityLabel="사진 선택"
+            >
+              <View style={styles.attachOptionIcon}>
+                <Text style={styles.attachOptionEmoji}>🖼️</Text>
+              </View>
+              <Text style={styles.attachOptionLabel}>사진</Text>
+            </Pressable>
+            <Pressable
+              style={styles.attachOption}
+              onPress={() => pickFromGallery('video')}
+              accessibilityLabel="동영상 선택"
+            >
+              <View style={styles.attachOptionIcon}>
+                <Text style={styles.attachOptionEmoji}>🎬</Text>
+              </View>
+              <Text style={styles.attachOptionLabel}>동영상</Text>
+            </Pressable>
+            <Pressable
+              style={styles.attachOption}
+              onPress={takePhoto}
+              accessibilityLabel="카메라로 촬영"
+            >
+              <View style={styles.attachOptionIcon}>
+                <Text style={styles.attachOptionEmoji}>📷</Text>
+              </View>
+              <Text style={styles.attachOptionLabel}>카메라</Text>
+            </Pressable>
+            {!room.isGroup && (
+              <Pressable
+                style={styles.attachOption}
+                onPress={() => {
+                  setAttachMenuOpen(false);
+                  setPendingCallTarget({ name: room.title, emoji: room.emoji });
+                }}
+                accessibilityLabel="보이스톡 걸기"
+              >
+                <View style={styles.attachOptionIcon}>
+                  <Text style={styles.attachOptionEmoji}>🎙️</Text>
+                </View>
+                <Text style={styles.attachOptionLabel}>보이스톡</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        <View style={styles.composer}>
+          <Pressable
+            style={styles.addButton}
+            onPress={() => setAttachMenuOpen(current => !current)}
+            accessibilityLabel="첨부 메뉴 열기"
+          >
+            <Text style={styles.addText}>＋</Text>
+          </Pressable>
+          <View style={styles.inputWrap}>
+            <TextInput
+              value={message}
+              onChangeText={setMessage}
+              onSubmitEditing={sendMessage}
+              placeholder="메시지를 입력해주세요"
+              placeholderTextColor="#9AA8A5"
+              style={styles.input}
+              returnKeyType="send"
+            />
+          </View>
+          <Pressable
+            disabled={!message.trim()}
+            onPress={sendMessage}
+            style={[
+              styles.sendButton,
+              !message.trim() && styles.sendButtonDisabled,
+            ]}
+          >
+            <Text style={styles.sendText}>↑</Text>
+          </Pressable>
         </View>
-        <Pressable
-          disabled={!message.trim()}
-          onPress={sendMessage}
-          style={[
-            styles.sendButton,
-            !message.trim() && styles.sendButtonDisabled,
-          ]}
-        >
-          <Text style={styles.sendText}>↑</Text>
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <>
+      {content}
+      <AppModal
+        visible={pendingCallTarget !== null}
+        emoji="🎙️"
+        title="보이스톡을 시작할까요?"
+        subtitle="보이스톡 통화 시 드링크 5개가 소모됩니다."
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              setCallTarget(pendingCallTarget);
+              setPendingCallTarget(null);
+            },
+          },
+          {
+            label: '취소',
+            onPress: () => setPendingCallTarget(null),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setPendingCallTarget(null)}
+      />
+    </>
   );
 }
-
