@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,9 +9,11 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { AppModal } from '../components/AppModal';
 import { Field, Logo, PrimaryButton } from '../components/ui';
 import { EyeIcon, SocialProviderIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/AuthScreen.styles';
+import { useResendCooldown } from '../hooks/useResendCooldown';
 import {
   getPasswordRules,
   isValidPassword,
@@ -46,6 +47,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
   const [signupView, setSignupView] = useState<SignupView>('methods');
   const [loginId, setLoginId] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [loginPasswordVisible, setLoginPasswordVisible] = useState(false);
   const [pairyId, setPairyId] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -75,7 +77,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
       onLogin();
       return;
     }
-    onSignup();
+    setPage('phoneVerification');
   };
 
   if (page === 'phoneVerification') {
@@ -158,12 +160,15 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
               onChangeText={setLoginId}
               autoCapitalize="none"
             />
-            <Field
+            <PasswordField
               label="비밀번호"
               placeholder="비밀번호를 입력해주세요"
               value={loginPassword}
               onChangeText={setLoginPassword}
-              secureTextEntry
+              visible={loginPasswordVisible}
+              onToggleVisible={() =>
+                setLoginPasswordVisible(current => !current)
+              }
             />
             <PrimaryButton
               label="Pairy 로그인"
@@ -428,8 +433,14 @@ function PhoneVerificationPage({
   onComplete: () => void;
 }) {
   const normalizedPhone = phone.replace(/\D/g, '');
-  const canSend = normalizedPhone.length >= 10;
+  const { cooldown, start } = useResendCooldown();
+  const canSend = normalizedPhone.length >= 10 && cooldown === 0;
   const canVerify = codeSent && code.length === 6;
+
+  const handleSendCode = () => {
+    onSendCode();
+    start();
+  };
 
   return (
     <KeyboardAvoidingView
@@ -457,8 +468,14 @@ function PhoneVerificationPage({
             onChangeText={onPhoneChange}
           />
           <PrimaryButton
-            label={codeSent ? '인증번호 다시 받기' : '인증번호 받기'}
-            onPress={onSendCode}
+            label={
+              !codeSent
+                ? '인증번호 받기'
+                : cooldown > 0
+                  ? `인증번호 다시 받기 (${cooldown}초)`
+                  : '인증번호 다시 받기'
+            }
+            onPress={handleSendCode}
             disabled={!canSend}
             secondary
           />
@@ -499,21 +516,13 @@ function AccountRecoveryPage({ onBack }: { onBack: () => void }) {
     phoneValid &&
     code.length === 6 &&
     (recoveryMode === 'id' || accountId.trim().length >= 4);
-  const completeRecovery = () => {
-    if (recoveryMode === 'id') {
-      Alert.alert(
-        '아이디를 찾았어요',
-        '회원님의 Pairy 아이디는 pairy_user예요.',
-        [{ text: '로그인하러 가기', onPress: onBack }],
-      );
-      return;
-    }
-
-    Alert.alert(
-      '본인 인증이 완료됐어요',
-      '확인된 휴대폰 번호로 비밀번호 재설정 안내를 보내드렸어요.',
-      [{ text: '확인', onPress: onBack }],
-    );
+  const [recoveryResultOpen, setRecoveryResultOpen] = useState(false);
+  const completeRecovery = () => setRecoveryResultOpen(true);
+  const { cooldown, start, reset } = useResendCooldown();
+  const canSendRecoveryCode = phoneValid && cooldown === 0;
+  const handleSendRecoveryCode = () => {
+    setSent(true);
+    start();
   };
 
   return (
@@ -538,6 +547,7 @@ function AccountRecoveryPage({ onBack }: { onBack: () => void }) {
                 setRecoveryMode(item);
                 setSent(false);
                 setCode('');
+                reset();
               }}
               style={[
                 styles.recoverySegmentItem,
@@ -578,9 +588,15 @@ function AccountRecoveryPage({ onBack }: { onBack: () => void }) {
             onChangeText={setRecoveryPhone}
           />
           <PrimaryButton
-            label={sent ? '인증번호 다시 받기' : '인증번호 받기'}
-            onPress={() => setSent(true)}
-            disabled={!phoneValid}
+            label={
+              !sent
+                ? '인증번호 받기'
+                : cooldown > 0
+                  ? `인증번호 다시 받기 (${cooldown}초)`
+                  : '인증번호 다시 받기'
+            }
+            onPress={handleSendRecoveryCode}
+            disabled={!canSendRecoveryCode}
             secondary
           />
           {sent && (
@@ -600,6 +616,30 @@ function AccountRecoveryPage({ onBack }: { onBack: () => void }) {
           />
         </View>
       </ScrollView>
+
+      <AppModal
+        visible={recoveryResultOpen}
+        emoji={recoveryMode === 'id' ? '🪪' : '🔐'}
+        title={
+          recoveryMode === 'id'
+            ? '아이디를 찾았어요'
+            : '본인 인증이 완료됐어요'
+        }
+        subtitle={
+          recoveryMode === 'id'
+            ? '회원님의 Pairy 아이디는 pairy_user예요.'
+            : '확인된 휴대폰 번호로 비밀번호 재설정 안내를 보내드렸어요.'
+        }
+        actions={[
+          {
+            label: recoveryMode === 'id' ? '로그인하러 가기' : '확인',
+            onPress: () => {
+              setRecoveryResultOpen(false);
+              onBack();
+            },
+          },
+        ]}
+      />
     </KeyboardAvoidingView>
   );
 }
