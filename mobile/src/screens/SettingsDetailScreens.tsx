@@ -13,6 +13,10 @@ import {
 import { EyeIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/SettingsDetailScreens.styles';
 import { colors } from '../../assets/styles/theme';
+import {
+  getPasswordRules,
+  isValidPassword,
+} from '../utils/passwordValidation';
 
 function DetailHeader({
   title,
@@ -365,13 +369,12 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const longEnough = newPassword.length >= 8;
-  const hasLetter = /[A-Za-z]/.test(newPassword);
-  const hasNumber = /\d/.test(newPassword);
+  const { validLength, hasLetter, hasNumber, hasSpecial } =
+    getPasswordRules(newPassword);
   const matches =
     confirmPassword.length > 0 && newPassword === confirmPassword;
   const canChange =
-    currentPassword.length > 0 && longEnough && hasLetter && hasNumber && matches;
+    currentPassword.length > 0 && isValidPassword(newPassword) && matches;
 
   const complete = () => {
     Alert.alert(
@@ -399,7 +402,7 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.passwordHeroEmoji}>🔑</Text>
           <Text style={styles.passwordHeroTitle}>안전한 비밀번호를 사용하세요</Text>
           <Text style={styles.passwordHeroText}>
-            영문과 숫자를 포함해 8자 이상으로 설정해주세요.
+            영문, 숫자, 특수문자를 포함해 8~16자로 설정해주세요.
           </Text>
         </View>
 
@@ -418,11 +421,13 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           onChangeText={setNewPassword}
           visible={showNew}
           onToggleVisible={() => setShowNew(current => !current)}
+          maxLength={16}
         />
         <View style={styles.rules}>
-          <Rule label="8자 이상" valid={longEnough} />
+          <Rule label="8~16자" valid={validLength} />
           <Rule label="영문 포함" valid={hasLetter} />
           <Rule label="숫자 포함" valid={hasNumber} />
+          <Rule label="특수문자 포함" valid={hasSpecial} />
         </View>
         <PasswordField
           label="새 비밀번호 확인"
@@ -431,6 +436,7 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           onChangeText={setConfirmPassword}
           visible={showConfirm}
           onToggleVisible={() => setShowConfirm(current => !current)}
+          maxLength={16}
           message={
             confirmPassword.length === 0
               ? undefined
@@ -465,6 +471,7 @@ function PasswordField({
   onToggleVisible,
   message,
   valid,
+  maxLength,
 }: {
   label: string;
   placeholder: string;
@@ -474,6 +481,7 @@ function PasswordField({
   onToggleVisible: () => void;
   message?: string;
   valid?: boolean;
+  maxLength?: number;
 }) {
   return (
     <View style={styles.passwordField}>
@@ -491,6 +499,7 @@ function PasswordField({
           placeholderTextColor="#9AA8A5"
           secureTextEntry={!visible}
           autoCapitalize="none"
+          maxLength={maxLength}
           style={styles.passwordInput}
         />
         <Pressable
