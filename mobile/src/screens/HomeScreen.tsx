@@ -2,27 +2,13 @@ import React from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Logo, PrimaryButton } from '../components/ui';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
+import { HOBBIES } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/HomeScreen.styles';
 
 interface HomeScreenProps {
   onProfile: () => void;
   onNavigate: (tab: MainTab) => void;
 }
-
-const hobbyCategories = [
-  { icon: '🎨', label: '애니메이션' },
-  { icon: '🎮', label: '게임' },
-  { icon: '⚾', label: '야구' },
-  { icon: '⚽', label: '축구' },
-  { icon: '🎳', label: '볼링' },
-  { icon: '🏸', label: '배드민턴' },
-  { icon: '🏃', label: '러닝' },
-  { icon: '⛰️', label: '등산' },
-  { icon: '🎤', label: '음주가무' },
-  { icon: '🍜', label: '맛집탐방' },
-  { icon: '🐶', label: '애견' },
-  { icon: '🏍️', label: '바이크' },
-];
 
 export function HomeScreen({ onProfile, onNavigate }: HomeScreenProps) {
   const shareHobbies = () => {
@@ -107,13 +93,13 @@ export function HomeScreen({ onProfile, onNavigate }: HomeScreenProps) {
           snapToAlignment="start"
           contentContainerStyle={styles.hobbyRow}
         >
-          {hobbyCategories.map(hobby => (
+          {HOBBIES.map(hobby => (
             <Pressable
-              key={hobby.label}
+              key={hobby.key}
               style={styles.hobbyCard}
               onPress={() => onNavigate('hobby')}
             >
-              <Text style={styles.hobbyIcon}>{hobby.icon}</Text>
+              <Text style={styles.hobbyIcon}>{hobby.emoji}</Text>
               <Text style={styles.hobbyLabel}>{hobby.label}</Text>
             </Pressable>
           ))}

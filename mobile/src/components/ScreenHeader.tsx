@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/components/ScreenHeader.styles';
+import { colors } from '../../assets/styles/theme';
 
 interface ScreenHeaderProps {
   eyebrow: string;
@@ -30,6 +31,61 @@ export function ScreenHeader({
     </View>
   );
 }
+
+export function BackHeader({
+  title,
+  onBack,
+  backLabel,
+  right,
+}: {
+  title: string;
+  onBack: () => void;
+  backLabel?: string;
+  right?: ReactNode;
+}) {
+  return (
+    <View style={backHeaderStyles.header}>
+      <Pressable
+        onPress={onBack}
+        style={backHeaderStyles.backButton}
+        accessibilityLabel={backLabel ?? `${title}에서 돌아가기`}
+      >
+        <Text style={backHeaderStyles.backIcon}>‹</Text>
+      </Pressable>
+      <Text style={backHeaderStyles.headerTitle}>{title}</Text>
+      {right ?? <View style={backHeaderStyles.headerSpacer} />}
+    </View>
+  );
+}
+
+const backHeaderStyles = StyleSheet.create({
+  header: {
+    minHeight: 60,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    backgroundColor: colors.mintPale,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    color: colors.ink,
+    fontSize: 31,
+    lineHeight: 32,
+    marginTop: -3,
+  },
+  headerTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
+  headerSpacer: { width: 36 },
+});
 
 export function SegmentTabs<T extends string>({
   options,

@@ -1,12 +1,13 @@
 import React, { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ChoiceChip, Field, PrimaryButton, Progress } from '../components/ui';
+import { HOBBY_LABELS } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/SignupScreen.styles';
 
 const hobbyGroups = [
-  ['애니메이션', '게임', '야구', '축구'],
-  ['볼링', '배드민턴', '러닝', '등산'],
-  ['음주가무', '맛집탐방', '애견', '바이크'],
+  HOBBY_LABELS.slice(0, 4),
+  HOBBY_LABELS.slice(4, 8),
+  HOBBY_LABELS.slice(8, 12),
 ];
 const jobs = [
   '학생', '사무직', '프리랜서', '자영업',

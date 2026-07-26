@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  ViewStyle,
 } from 'react-native';
 import { Field, Logo, PrimaryButton } from '../components/ui';
 import { EyeIcon, SocialProviderIcon } from '../../assets/icons';
@@ -26,11 +27,12 @@ type SocialProvider = 'kakao' | 'line' | 'apple' | 'google';
 const SOCIAL_PROVIDERS: {
   key: SocialProvider;
   name: string;
+  style: ViewStyle;
 }[] = [
-  { key: 'kakao', name: '카카오' },
-  { key: 'line', name: 'LINE' },
-  { key: 'apple', name: 'Apple' },
-  { key: 'google', name: 'Google' },
+  { key: 'kakao', name: '카카오', style: styles.social_kakao },
+  { key: 'line', name: 'LINE', style: styles.social_line },
+  { key: 'apple', name: 'Apple', style: styles.social_apple },
+  { key: 'google', name: 'Google', style: styles.social_google },
 ];
 
 interface AuthScreenProps {
@@ -42,6 +44,8 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [page, setPage] = useState<AuthPage>('main');
   const [signupView, setSignupView] = useState<SignupView>('methods');
+  const [loginId, setLoginId] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [pairyId, setPairyId] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -58,6 +62,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
     pairyId.trim().length >= 4 &&
     isValidPassword(password) &&
     passwordsMatch;
+  const canLogin = loginId.trim().length > 0 && loginPassword.length > 0;
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -149,14 +154,22 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
             <Field
               label="아이디 또는 이메일"
               placeholder="pairy@example.com"
+              value={loginId}
+              onChangeText={setLoginId}
               autoCapitalize="none"
             />
             <Field
               label="비밀번호"
               placeholder="비밀번호를 입력해주세요"
+              value={loginPassword}
+              onChangeText={setLoginPassword}
               secureTextEntry
             />
-            <PrimaryButton label="Pairy 로그인" onPress={onLogin} />
+            <PrimaryButton
+              label="Pairy 로그인"
+              onPress={onLogin}
+              disabled={!canLogin}
+            />
             <Pressable onPress={() => setPage('recovery')}>
               <Text style={styles.forgot}>아이디 · 비밀번호를 잊으셨나요?</Text>
             </Pressable>
@@ -232,7 +245,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
             />
             <View style={styles.passwordRules}>
               <PasswordRule
-                label="8~16자"
+                label="8~64자"
                 valid={passwordRules.validLength}
               />
               <PasswordRule label="영문 포함" valid={passwordRules.hasLetter} />
@@ -305,7 +318,7 @@ function SocialButtons({
           onPress={() => onContinue(provider.key)}
           style={({ pressed }) => [
             styles.socialButton,
-            styles[`social_${provider.key}`],
+            provider.style,
             pressed && styles.buttonPressed,
           ]}
         >
@@ -365,7 +378,7 @@ function PasswordField({
           placeholderTextColor="#A4B0AD"
           secureTextEntry={!visible}
           autoCapitalize="none"
-          maxLength={16}
+          maxLength={64}
           style={styles.passwordInput}
         />
         <Pressable

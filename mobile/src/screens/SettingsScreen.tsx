@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { styles } from '../../assets/styles/screens/SettingsScreen.styles';
 import { colors } from '../../assets/styles/theme';
+import { BackHeader } from '../components/ScreenHeader';
 import { WithdrawalScreen } from './WithdrawalScreen';
 import {
   BlockedUsersScreen,
@@ -121,17 +122,11 @@ export function SettingsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.backButton}
-          accessibilityLabel="아지트로 돌아가기"
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>설정</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <BackHeader
+        title="설정"
+        onBack={onBack}
+        backLabel="아지트로 돌아가기"
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}

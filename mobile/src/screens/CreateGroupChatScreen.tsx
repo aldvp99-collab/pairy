@@ -8,22 +8,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { HOBBIES } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/CreateGroupChatScreen.styles';
+import { BackHeader } from '../components/ScreenHeader';
 
-const roomThemes = [
-  { emoji: '🎨', label: '애니메이션' },
-  { emoji: '🎮', label: '게임' },
-  { emoji: '⚾', label: '야구' },
-  { emoji: '⚽', label: '축구' },
-  { emoji: '🎳', label: '볼링' },
-  { emoji: '🏸', label: '배드민턴' },
-  { emoji: '🏃', label: '러닝' },
-  { emoji: '⛰️', label: '등산' },
-  { emoji: '🎤', label: '음주가무' },
-  { emoji: '🍜', label: '맛집탐방' },
-  { emoji: '🐶', label: '애견' },
-  { emoji: '🏍️', label: '바이크' },
-];
+const roomThemes = HOBBIES;
 
 const capacities = [6, 8, 10, 12];
 
@@ -46,17 +35,12 @@ export function CreateGroupChatScreen({
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.backButton}
-          accessibilityLabel="단톡방 목록으로 돌아가기"
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>새 단톡방</Text>
-        <Text style={styles.step}>1/1</Text>
-      </View>
+      <BackHeader
+        title="새 단톡방"
+        onBack={onBack}
+        backLabel="단톡방 목록으로 돌아가기"
+        right={<Text style={styles.step}>1/1</Text>}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
