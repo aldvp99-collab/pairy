@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
+import { AppModal } from '../components/AppModal';
 import { ChatBubbleIcon } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/screens/ChatScreen.styles';
@@ -10,7 +11,7 @@ import { CreateGroupChatScreen } from './CreateGroupChatScreen';
 
 type ChatMode = 'direct' | 'group' | 'voice';
 
-const directChats = [
+const initialDirectChats = [
   {
     emoji: '🧑🏻‍🎨',
     name: '윤서',
@@ -62,17 +63,61 @@ const initialGroupRooms = [
 ];
 
 type GroupRoom = (typeof initialGroupRooms)[number];
+type DirectChat = (typeof initialDirectChats)[number];
 
 export function ChatScreen({
   onNavigate,
+  badges,
+  pendingChatTarget,
+  onPendingChatTargetHandled,
 }: {
   onNavigate: (tab: MainTab) => void;
+  badges?: Partial<Record<MainTab, boolean>>;
+  pendingChatTarget?: { name: string; emoji: string } | null;
+  onPendingChatTargetHandled?: () => void;
 }) {
   const [mode, setMode] = useState<ChatMode>('direct');
   const [selectedRoom, setSelectedRoom] = useState<ChatRoomInfo | null>(null);
   const [creatingGroup, setCreatingGroup] = useState(false);
   const [groupRooms, setGroupRooms] =
     useState<GroupRoom[]>(initialGroupRooms);
+  const [directChats, setDirectChats] =
+    useState<DirectChat[]>(initialDirectChats);
+  const [chatOpenRequest, setChatOpenRequest] = useState<{
+    name: string;
+    emoji: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (pendingChatTarget) {
+      setChatOpenRequest(pendingChatTarget);
+      onPendingChatTargetHandled?.();
+    }
+  }, [pendingChatTarget, onPendingChatTargetHandled]);
+
+  const openChatWith = (person: { name: string; emoji: string }) => {
+    setDirectChats(current => {
+      if (current.some(chat => chat.name === person.name)) return current;
+      return [
+        {
+          emoji: person.emoji,
+          name: person.name,
+          message: '대화를 시작해보세요!',
+          time: '방금',
+          unread: 0,
+          color: colors.mintPale,
+        },
+        ...current,
+      ];
+    });
+    setMode('direct');
+    setSelectedRoom({
+      title: person.name,
+      emoji: person.emoji,
+      subtitle: '',
+      isGroup: false,
+    });
+  };
 
   if (creatingGroup) {
     return (
@@ -129,7 +174,9 @@ export function ChatScreen({
         ]}
       />
 
-      {mode === 'direct' && <DirectChats onOpenRoom={setSelectedRoom} />}
+      {mode === 'direct' && (
+        <DirectChats chats={directChats} onOpenRoom={setSelectedRoom} />
+      )}
       {mode === 'group' && (
         <GroupChats
           rooms={groupRooms}
@@ -138,14 +185,38 @@ export function ChatScreen({
         />
       )}
       {mode === 'voice' && <VoiceTalk />}
-      <MainNavigation activeTab="chat" onNavigate={onNavigate} />
+      <MainNavigation activeTab="chat" onNavigate={onNavigate} badges={badges} />
+
+      <AppModal
+        visible={chatOpenRequest !== null}
+        emoji="💬"
+        title="대화창을 개설하시겠어요?"
+        subtitle="드링크 25개가 소모됩니다."
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              if (chatOpenRequest) openChatWith(chatOpenRequest);
+              setChatOpenRequest(null);
+            },
+          },
+          {
+            label: '취소',
+            onPress: () => setChatOpenRequest(null),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setChatOpenRequest(null)}
+      />
     </View>
   );
 }
 
 function DirectChats({
+  chats,
   onOpenRoom,
 }: {
+  chats: DirectChat[];
   onOpenRoom: (room: ChatRoomInfo) => void;
 }) {
   return (
@@ -157,7 +228,7 @@ function DirectChats({
         <Text style={styles.searchIcon}>⌕</Text>
         <Text style={styles.searchText}>대화 상대를 검색해보세요</Text>
       </View>
-      {directChats.map(chat => (
+      {chats.map(chat => (
         <Pressable
           key={chat.name}
           style={styles.chatRow}

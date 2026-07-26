@@ -1,14 +1,28 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
+import { AppModal } from '../components/AppModal';
+import { ComposeModal } from '../components/ComposeModal';
 import { HeartIcon } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/screens/LikesScreen.styles';
+import { ProfileModal } from './ProfileModal';
 
 type LikeMode = 'received' | 'sent';
 
-const received = [
+interface LikePerson {
+  emoji: string;
+  name: string;
+  age: number;
+  meta: string;
+  match: number;
+  tags: string[];
+  message: string;
+  replied?: boolean;
+}
+
+const initialReceived: LikePerson[] = [
   {
     emoji: '🧑🏻‍🍳',
     name: '정우',
@@ -29,7 +43,7 @@ const received = [
   },
 ];
 
-const sent = [
+const sent: LikePerson[] = [
   {
     emoji: '🧑🏻‍🎨',
     name: '윤서',
@@ -37,7 +51,8 @@ const sent = [
     meta: '일러스트레이터 · 8.9km',
     match: 82,
     tags: ['러닝', '전시'],
-    message: '답장을 기다리고 있어요.',
+    message: '답장이 왔어요! 지금 대화를 시작해보세요.',
+    replied: true,
   },
   {
     emoji: '🧑🏻‍🔬',
@@ -52,11 +67,52 @@ const sent = [
 
 export function LikesScreen({
   onNavigate,
+  badges,
+  onRequestChat,
 }: {
   onNavigate: (tab: MainTab) => void;
+  badges?: Partial<Record<MainTab, boolean>>;
+  onRequestChat: (person: { name: string; emoji: string }) => void;
 }) {
   const [mode, setMode] = useState<LikeMode>('received');
+  const [received, setReceived] = useState<LikePerson[]>(initialReceived);
+  const [likeSendTarget, setLikeSendTarget] = useState<LikePerson | null>(null);
+  const [likeSendStep, setLikeSendStep] = useState<
+    'confirm' | 'compose' | 'done' | null
+  >(null);
+  const [likeMessage, setLikeMessage] = useState('');
+  const [profileTarget, setProfileTarget] = useState<LikePerson | null>(null);
+  const slideAnims = useRef(new Map<string, Animated.Value>()).current;
+
   const people = mode === 'received' ? received : sent;
+
+  const getSlideAnim = (key: string) => {
+    if (!slideAnims.has(key)) {
+      slideAnims.set(key, new Animated.Value(0));
+    }
+    return slideAnims.get(key)!;
+  };
+
+  const dismissReceived = (name: string) => {
+    Animated.timing(getSlideAnim(name), {
+      toValue: 1,
+      duration: 260,
+      useNativeDriver: true,
+    }).start(() => {
+      setReceived(current => current.filter(person => person.name !== name));
+    });
+  };
+
+  const requestSendLike = (person: LikePerson) => {
+    setLikeSendTarget(person);
+    setLikeSendStep('confirm');
+  };
+
+  const resetLikeSend = () => {
+    setLikeSendStep(null);
+    setLikeSendTarget(null);
+    setLikeMessage('');
+  };
 
   return (
     <View style={styles.container}>
@@ -96,7 +152,26 @@ export function LikesScreen({
         </View>
 
         {people.map(person => (
-          <View key={person.name} style={styles.personCard}>
+          <Animated.View
+            key={person.name}
+            style={[
+              styles.personCard,
+              mode === 'received' && {
+                transform: [
+                  {
+                    translateX: getSlideAnim(person.name).interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, 500],
+                    }),
+                  },
+                ],
+                opacity: getSlideAnim(person.name).interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [1, 0],
+                }),
+              },
+            ]}
+          >
             <View style={styles.personTop}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarEmoji}>{person.emoji}</Text>
@@ -110,6 +185,11 @@ export function LikesScreen({
                     <Text key={tag} style={styles.tag}>#{tag}</Text>
                   ))}
                 </View>
+                {mode === 'sent' && person.replied && (
+                  <View style={styles.repliedBadge}>
+                    <Text style={styles.repliedBadgeText}>답장 도착</Text>
+                  </View>
+                )}
               </View>
               <View style={styles.match}>
                 <Text style={styles.matchValue}>{person.match}%</Text>
@@ -122,29 +202,107 @@ export function LikesScreen({
             <View style={styles.actions}>
               {mode === 'received' ? (
                 <>
-                  <Pressable style={styles.secondaryButton}>
+                  <Pressable
+                    style={styles.secondaryButton}
+                    onPress={() => dismissReceived(person.name)}
+                  >
                     <Text style={styles.secondaryText}>다음에 볼게요</Text>
                   </Pressable>
-                  <Pressable style={styles.primaryButton}>
+                  <Pressable
+                    style={styles.primaryButton}
+                    onPress={() => requestSendLike(person)}
+                  >
                     <Text style={styles.primaryText}>호감 보내기 ♥</Text>
                   </Pressable>
                 </>
               ) : (
                 <>
-                  <Pressable style={styles.secondaryButton}>
+                  <Pressable
+                    style={styles.secondaryButton}
+                    onPress={() => setProfileTarget(person)}
+                  >
                     <Text style={styles.secondaryText}>프로필 보기</Text>
                   </Pressable>
-                  <Pressable style={styles.waitingButton}>
-                    <Text style={styles.waitingText}>답장 기다리는 중</Text>
-                  </Pressable>
+                  {person.replied ? (
+                    <Pressable
+                      style={styles.primaryButton}
+                      onPress={() =>
+                        onRequestChat({ name: person.name, emoji: person.emoji })
+                      }
+                    >
+                      <Text style={styles.primaryText}>대화하기</Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable style={styles.waitingButton} disabled>
+                      <Text style={styles.waitingText}>답장 기다리는 중</Text>
+                    </Pressable>
+                  )}
                 </>
               )}
             </View>
-          </View>
+          </Animated.View>
         ))}
       </ScrollView>
 
-      <MainNavigation activeTab="likes" onNavigate={onNavigate} />
+      <MainNavigation activeTab="likes" onNavigate={onNavigate} badges={badges} />
+
+      <AppModal
+        visible={likeSendStep === 'confirm'}
+        emoji="🥤"
+        title="호감을 보내시겠어요?"
+        subtitle="드링크 2개가 소모됩니다."
+        actions={[
+          { label: '확인', onPress: () => setLikeSendStep('compose') },
+          { label: '취소', onPress: resetLikeSend, secondary: true },
+        ]}
+        onRequestClose={resetLikeSend}
+      />
+      <ComposeModal
+        visible={likeSendStep === 'compose'}
+        emoji="💌"
+        title={`${likeSendTarget?.name ?? ''}님에게 마음을 전해보세요`}
+        subtitle="따뜻한 한마디를 함께 보내보세요."
+        placeholder="예: 취향이 잘 맞을 것 같아요!"
+        value={likeMessage}
+        onChangeText={setLikeMessage}
+        onSubmit={() => setLikeSendStep('done')}
+        onCancel={resetLikeSend}
+      />
+      <AppModal
+        visible={likeSendStep === 'done'}
+        emoji="🎉"
+        title="호감을 보냈어요!"
+        subtitle={`${likeSendTarget?.name ?? ''}님에게 마음이 잘 전달됐어요.`}
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              const name = likeSendTarget?.name;
+              resetLikeSend();
+              if (name) dismissReceived(name);
+            },
+          },
+        ]}
+      />
+      <ProfileModal
+        visible={profileTarget !== null}
+        onClose={() => setProfileTarget(null)}
+        person={
+          profileTarget
+            ? {
+                name: profileTarget.name,
+                age: profileTarget.age,
+                emoji: profileTarget.emoji,
+                meta: profileTarget.meta,
+                bio: profileTarget.message,
+                tags: profileTarget.tags,
+                matchPercent: profileTarget.match,
+                commonInterestsText: `공통 관심사 ${profileTarget.tags.length}개`,
+                quote: profileTarget.message,
+              }
+            : undefined
+        }
+      />
     </View>
   );
 }

@@ -102,10 +102,22 @@ export default function App() {
         />
       )}
       {screen === 'main' && activeTab === 'likes' && (
-        <LikesScreen onNavigate={setActiveTab} />
+        <LikesScreen
+          onNavigate={navigate}
+          badges={newActivity}
+          onRequestChat={person => {
+            setPendingChatTarget(person);
+            navigate('chat');
+          }}
+        />
       )}
       {screen === 'main' && activeTab === 'chat' && (
-        <ChatScreen onNavigate={setActiveTab} />
+        <ChatScreen
+          onNavigate={navigate}
+          badges={newActivity}
+          pendingChatTarget={pendingChatTarget}
+          onPendingChatTargetHandled={() => setPendingChatTarget(null)}
+        />
       )}
       {screen === 'main' && activeTab === 'hideout' && (
         <HideoutScreen
