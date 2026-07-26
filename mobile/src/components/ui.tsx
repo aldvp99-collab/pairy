@@ -9,7 +9,21 @@ import {
 } from 'react-native';
 import { styles } from '../../assets/styles/components/ui.styles';
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+export function Logo({
+  compact = false,
+  wordmarkOnly = false,
+}: {
+  compact?: boolean;
+  wordmarkOnly?: boolean;
+}) {
+  if (wordmarkOnly) {
+    return (
+      <Text style={[styles.logoText, compact && styles.logoTextCompact]}>
+        pairy
+      </Text>
+    );
+  }
+
   return (
     <View style={styles.logoRow}>
       <View style={[styles.logoMark, compact && styles.logoMarkCompact]}>

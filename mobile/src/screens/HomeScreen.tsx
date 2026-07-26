@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Logo, PrimaryButton } from '../components/ui';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { styles } from '../../assets/styles/screens/HomeScreen.styles';
@@ -25,6 +25,27 @@ const hobbyCategories = [
 ];
 
 export function HomeScreen({ onProfile, onNavigate }: HomeScreenProps) {
+  const shareHobbies = () => {
+    Alert.alert(
+      '취미를 공유하시겠어요?',
+      '드링크 10개가 소모됩니다.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '확인',
+          onPress: () => {
+            Alert.alert(
+              '취미를 공유했어요!',
+              '보낸 호감에서 공유한 취미를 확인할 수 있어요.',
+              [{ text: '확인' }],
+              { cancelable: false },
+            );
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -72,7 +93,7 @@ export function HomeScreen({ onProfile, onNavigate }: HomeScreenProps) {
             <PrimaryButton
               label="취미공유  [드링크 10개]"
               secondary
-              onPress={() => onNavigate('hobby')}
+              onPress={shareHobbies}
             />
           </View>
         </View>

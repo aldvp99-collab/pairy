@@ -33,11 +33,15 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
 
         <View style={styles.intro}>
           <Text style={styles.eyebrow}>WELCOME TO PAIRY</Text>
-          <Text style={styles.title}>
-            {mode === 'login'
-              ? '다시 만나 반가워요!'
-              : '새로운 인연을 만나볼까요?'}
-          </Text>
+          {mode === 'login' ? (
+            <View style={styles.welcomeTitle}>
+              <Text style={styles.title}>어서오세요</Text>
+              <Logo compact wordmarkOnly />
+              <Text style={styles.title}>에!</Text>
+            </View>
+          ) : (
+            <Text style={styles.title}>새로운 인연을 만나볼까요?</Text>
+          )}
           <Text style={styles.subtitle}>
             {mode === 'login'
               ? '오늘도 취향이 맞는 사람을 찾아봐요.'
