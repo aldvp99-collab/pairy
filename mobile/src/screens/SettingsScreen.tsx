@@ -9,6 +9,24 @@ import {
 import { styles } from '../../assets/styles/screens/SettingsScreen.styles';
 import { colors } from '../../assets/styles/theme';
 import { WithdrawalScreen } from './WithdrawalScreen';
+import {
+  BlockedUsersScreen,
+  ChangePasswordScreen,
+  LegalDocumentScreen,
+  NoticesScreen,
+  PrivacyManagementScreen,
+  SupportScreen,
+} from './SettingsDetailScreens';
+
+type SettingsPage =
+  | 'main'
+  | 'blocked'
+  | 'privacy'
+  | 'password'
+  | 'support'
+  | 'notices'
+  | 'terms'
+  | 'privacyPolicy';
 
 interface ToggleSettings {
   push: boolean;
@@ -28,6 +46,7 @@ export function SettingsScreen({
   onWithdrawComplete: () => void;
 }) {
   const [withdrawalOpen, setWithdrawalOpen] = useState(false);
+  const [page, setPage] = useState<SettingsPage>('main');
   const [settings, setSettings] = useState<ToggleSettings>({
     push: true,
     likes: true,
@@ -47,6 +66,38 @@ export function SettingsScreen({
       <WithdrawalScreen
         onBack={() => setWithdrawalOpen(false)}
         onComplete={onWithdrawComplete}
+      />
+    );
+  }
+
+  if (page === 'blocked') {
+    return <BlockedUsersScreen onBack={() => setPage('main')} />;
+  }
+  if (page === 'privacy') {
+    return <PrivacyManagementScreen onBack={() => setPage('main')} />;
+  }
+  if (page === 'password') {
+    return <ChangePasswordScreen onBack={() => setPage('main')} />;
+  }
+  if (page === 'support') {
+    return <SupportScreen onBack={() => setPage('main')} />;
+  }
+  if (page === 'notices') {
+    return <NoticesScreen onBack={() => setPage('main')} />;
+  }
+  if (page === 'terms') {
+    return (
+      <LegalDocumentScreen
+        type="terms"
+        onBack={() => setPage('main')}
+      />
+    );
+  }
+  if (page === 'privacyPolicy') {
+    return (
+      <LegalDocumentScreen
+        type="privacy"
+        onBack={() => setPage('main')}
       />
     );
   }
@@ -137,25 +188,44 @@ export function SettingsScreen({
             icon="🛡️"
             title="차단한 사용자"
             description="차단 목록을 확인하고 관리해요"
+            onPress={() => setPage('blocked')}
           />
           <MenuSettingRow
             icon="🔒"
             title="개인정보 관리"
             description="내 정보 열람과 다운로드를 요청해요"
+            onPress={() => setPage('privacy')}
           />
           <MenuSettingRow
             icon="🔑"
             title="비밀번호 변경"
             description="계정 비밀번호를 새로 설정해요"
+            onPress={() => setPage('password')}
             last
           />
         </SettingSection>
 
         <SettingSection title="지원 및 정보">
-          <MenuSettingRow icon="💬" title="고객센터" />
-          <MenuSettingRow icon="📢" title="공지사항" />
-          <MenuSettingRow icon="📄" title="서비스 이용약관" />
-          <MenuSettingRow icon="🧾" title="개인정보 처리방침" />
+          <MenuSettingRow
+            icon="💬"
+            title="고객센터"
+            onPress={() => setPage('support')}
+          />
+          <MenuSettingRow
+            icon="📢"
+            title="공지사항"
+            onPress={() => setPage('notices')}
+          />
+          <MenuSettingRow
+            icon="📄"
+            title="서비스 이용약관"
+            onPress={() => setPage('terms')}
+          />
+          <MenuSettingRow
+            icon="🧾"
+            title="개인정보 처리방침"
+            onPress={() => setPage('privacyPolicy')}
+          />
           <MenuSettingRow
             icon="📱"
             title="앱 버전"
@@ -240,16 +310,21 @@ function MenuSettingRow({
   title,
   description,
   value,
+  onPress,
   last,
 }: {
   icon: string;
   title: string;
   description?: string;
   value?: string;
+  onPress?: () => void;
   last?: boolean;
 }) {
   return (
     <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title} 열기`}
       style={[styles.settingRow, !last && styles.settingDivider]}
     >
       <View style={styles.menuIcon}>
