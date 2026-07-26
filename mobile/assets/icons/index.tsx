@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { styles } from '../styles/components/AppIcon.styles';
 import { colors } from '../styles/theme';
@@ -137,6 +137,57 @@ export function EyeIcon({
         name={visible ? 'eye-outline' : 'eye-off-outline'}
         size={size}
         color={color}
+      />
+    </View>
+  );
+}
+
+export function SocialProviderIcon({
+  provider,
+  size = 24,
+}: {
+  provider: 'kakao' | 'line' | 'apple' | 'google';
+  size?: number;
+}) {
+  if (provider === 'google') {
+    return (
+      <View style={[styles.frame, { width: size, height: size }]}>
+        <Image
+          source={require('./google-signin.png')}
+          style={{ width: size, height: size }}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  }
+
+  if (provider === 'kakao') {
+    return (
+      <View
+        style={[
+          styles.socialAssetViewport,
+          { width: size, height: size },
+        ]}
+      >
+        <Image
+          source={require('./kakao-login.png')}
+          style={{ width: size * (300 / 45), height: size }}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.frame, { width: size, height: size }]}>
+      <Image
+        source={
+          provider === 'line'
+            ? require('./line-login.png')
+            : require('./apple-signin.png')
+        }
+        style={{ width: size, height: size }}
+        resizeMode="contain"
       />
     </View>
   );

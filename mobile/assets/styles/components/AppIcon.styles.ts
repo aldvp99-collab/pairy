@@ -6,6 +6,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  socialAssetViewport: {
+    overflow: 'hidden',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
   outlineBoost: {
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 0.65,
