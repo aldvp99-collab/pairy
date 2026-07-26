@@ -81,6 +81,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.coralPale,
   },
   selfieEmoji: { fontSize: 42 },
+  selfiePhotoImage: { width: '100%', height: '100%' },
   removeBadge: {
     position: 'absolute',
     right: 7,

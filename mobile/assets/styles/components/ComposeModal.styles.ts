@@ -1,0 +1,66 @@
+import { StyleSheet } from 'react-native';
+import { colors, shadow } from '../theme';
+
+export const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(23, 42, 43, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 320,
+    backgroundColor: colors.surface,
+    borderRadius: 28,
+    paddingHorizontal: 26,
+    paddingVertical: 30,
+    alignItems: 'center',
+    ...shadow,
+  },
+  emojiWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.mintPale,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  emoji: { fontSize: 36 },
+  title: {
+    color: colors.ink,
+    fontSize: 18,
+    fontWeight: '900',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  subtitle: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    marginBottom: 18,
+  },
+  input: {
+    alignSelf: 'stretch',
+    minHeight: 88,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 18,
+    backgroundColor: colors.background,
+    padding: 14,
+    color: colors.ink,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  counter: {
+    alignSelf: 'flex-end',
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 6,
+    marginBottom: 18,
+  },
+  actions: { width: '100%', gap: 10 },
+});

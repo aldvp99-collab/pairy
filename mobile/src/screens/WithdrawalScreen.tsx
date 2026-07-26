@@ -1,12 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/screens/WithdrawalScreen.styles';
+import { AppModal } from '../components/AppModal';
 import { BackHeader } from '../components/ScreenHeader';
 
 const reasons = [
@@ -27,37 +22,12 @@ export function WithdrawalScreen({
 }) {
   const [reason, setReason] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [withdrawStep, setWithdrawStep] = useState<'idle' | 'confirm' | 'done'>(
+    'idle',
+  );
   const canWithdraw = reason !== null && confirmed;
 
-  const requestWithdrawal = () => {
-    Alert.alert(
-      '정말 탈퇴하시겠어요?',
-      '탈퇴하면 프로필과 모든 활동 기록이 삭제되며 복구할 수 없어요.',
-      [
-        {
-          text: '계속 이용하기',
-          style: 'cancel',
-        },
-        {
-          text: '탈퇴하기',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert(
-              '이용해주셔서 감사합니다',
-              '그동안 Pairy를 이용해주셔서 고마웠어요.\n언젠가 다시 만나요!',
-              [
-                {
-                  text: '확인',
-                  onPress: onComplete,
-                },
-              ],
-              { cancelable: false },
-            );
-          },
-        },
-      ],
-    );
-  };
+  const requestWithdrawal = () => setWithdrawStep('confirm');
 
   return (
     <View style={styles.container}>
@@ -182,6 +152,29 @@ export function WithdrawalScreen({
           <Text style={styles.stayText}>Pairy 계속 이용하기</Text>
         </Pressable>
       </ScrollView>
+
+      <AppModal
+        visible={withdrawStep === 'confirm'}
+        emoji="🥺"
+        title="정말 탈퇴하시겠어요?"
+        subtitle="탈퇴하면 프로필과 모든 활동 기록이 삭제되며 복구할 수 없어요."
+        actions={[
+          { label: '탈퇴하기', onPress: () => setWithdrawStep('done') },
+          {
+            label: '계속 이용하기',
+            onPress: () => setWithdrawStep('idle'),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setWithdrawStep('idle')}
+      />
+      <AppModal
+        visible={withdrawStep === 'done'}
+        emoji="👋"
+        title="이용해주셔서 감사합니다"
+        subtitle={'그동안 Pairy를 이용해주셔서 고마웠어요.\n언젠가 다시 만나요!'}
+        actions={[{ label: '확인', onPress: onComplete }]}
+      />
     </View>
   );
 }

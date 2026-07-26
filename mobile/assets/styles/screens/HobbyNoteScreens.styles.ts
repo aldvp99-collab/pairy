@@ -1,0 +1,80 @@
+import { StyleSheet } from 'react-native';
+import { commonStyles } from '../common';
+import { colors, shadow } from '../theme';
+
+export const styles = StyleSheet.create({
+  container: commonStyles.screen,
+  detailScroll: { padding: 22, paddingBottom: 40 },
+  gramDetailImage: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 20,
+    backgroundColor: colors.mintPale,
+    marginBottom: 18,
+  },
+  authorRow: { flexDirection: 'row', alignItems: 'center' },
+  avatar: {
+    width: 48, height: 48, borderRadius: 17, backgroundColor: colors.mintPale,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  avatarEmoji: { fontSize: 28 },
+  authorCopy: { flex: 1, marginLeft: 11 },
+  authorName: { color: colors.ink, fontSize: 14, fontWeight: '900' },
+  meta: { color: colors.mintDark, fontSize: 10, marginTop: 4 },
+  detailTitle: { color: colors.ink, fontSize: 22, lineHeight: 31, fontWeight: '900', marginTop: 24 },
+  detailBody: { color: colors.muted, fontSize: 14, lineHeight: 23, marginTop: 12 },
+  reactions: { flexDirection: 'row', gap: 17, marginTop: 24 },
+  reaction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  reactionText: { color: colors.coral, fontSize: 12, fontWeight: '800' },
+  divider: { height: 1, backgroundColor: colors.line, marginVertical: 24 },
+  commentHeading: { color: colors.ink, fontSize: 15, fontWeight: '900', marginBottom: 8 },
+  commentRow: { flexDirection: 'row', paddingVertical: 13 },
+  commentAvatar: {
+    width: 38, height: 38, borderRadius: 14, backgroundColor: colors.coralPale,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  commentAvatarEmoji: { fontSize: 21 },
+  commentCopy: { flex: 1, marginLeft: 10 },
+  commentNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  commentName: { color: colors.ink, fontSize: 12, fontWeight: '900' },
+  commentTime: { color: colors.muted, fontSize: 9 },
+  commentText: { color: colors.ink, fontSize: 12, lineHeight: 18, marginTop: 5 },
+  commentComposer: {
+    minHeight: 68, paddingHorizontal: 14, paddingVertical: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 9,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line,
+  },
+  commentInput: {
+    flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.line,
+    borderRadius: 16, backgroundColor: colors.background, paddingHorizontal: 14,
+    color: colors.ink, fontSize: 12,
+  },
+  commentSend: {
+    width: 42, height: 42, borderRadius: 15, backgroundColor: colors.coral,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  commentSendDisabled: { backgroundColor: '#D4DEDB' },
+  commentSendText: { color: colors.white, fontSize: 20, fontWeight: '900' },
+  createScroll: { padding: 22, paddingBottom: 130 },
+  createEyebrow: { color: colors.coral, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  createTitle: { color: colors.ink, fontSize: 28, lineHeight: 38, fontWeight: '900', marginTop: 10, marginBottom: 28 },
+  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '800', marginBottom: 9, marginTop: 16 },
+  categories: { flexDirection: 'row', gap: 8, paddingRight: 12 },
+  category: {
+    paddingVertical: 9, paddingHorizontal: 13, borderRadius: 13,
+    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
+  },
+  categoryActive: { backgroundColor: colors.coral, borderColor: colors.coral },
+  categoryText: { color: colors.muted, fontSize: 11, fontWeight: '800' },
+  categoryTextActive: { color: colors.white },
+  bodyInput: {
+    minHeight: 190, borderWidth: 1.5, borderColor: colors.line, borderRadius: 18,
+    backgroundColor: colors.surface, padding: 16, color: colors.ink,
+    fontSize: 14, lineHeight: 22, ...shadow,
+  },
+  createSticky: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, padding: 18,
+    paddingBottom: 22, backgroundColor: 'rgba(247,251,248,0.97)',
+    borderTopWidth: 1, borderTopColor: colors.line,
+  },
+});

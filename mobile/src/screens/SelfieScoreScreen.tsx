@@ -1,27 +1,35 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { styles } from '../../assets/styles/screens/SelfieScoreScreen.styles';
+import { AppModal } from '../components/AppModal';
 import { BackHeader } from '../components/ScreenHeader';
 
-const selfieLooks = ['😊', '😎', '🙂', '✨', '🌿'];
+const MAX_PHOTOS = 5;
 
 export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
-  const [photoCount, setPhotoCount] = useState(0);
-  const canSubmit = photoCount >= 3 && photoCount <= 5;
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [scoreRequested, setScoreRequested] = useState(false);
+  const photoCount = photos.length;
+  const canSubmit = photoCount >= 3 && photoCount <= MAX_PHOTOS;
 
-  const requestScore = () => {
-    Alert.alert(
-      '셀카 평가를 요청했어요!',
-      '다른 사용자들의 따뜻한 피드백이 모이면 알려드릴게요.',
-      [{ text: '확인', onPress: onBack }],
-      { cancelable: false },
-    );
+  const requestScore = () => setScoreRequested(true);
+
+  const addPhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    const asset = result.assets?.[0];
+    if (!result.canceled && asset) {
+      setPhotos(current => [...current, asset.uri]);
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos(current => current.filter((_, i) => i !== index));
   };
 
   return (
@@ -57,19 +65,15 @@ export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
         </Text>
 
         <View style={styles.photoGrid}>
-          {selfieLooks.map((look, index) => {
+          {Array.from({ length: MAX_PHOTOS }, (_, index) => {
             const uploaded = index < photoCount;
-            const addable = index === photoCount && photoCount < 5;
+            const addable = index === photoCount && photoCount < MAX_PHOTOS;
 
             return (
               <Pressable
-                key={`${look}-${index}`}
+                key={index}
                 disabled={!uploaded && !addable}
-                onPress={() =>
-                  uploaded
-                    ? setPhotoCount(current => Math.max(0, current - 1))
-                    : setPhotoCount(current => Math.min(5, current + 1))
-                }
+                onPress={() => (uploaded ? removePhoto(index) : addPhoto())}
                 style={[
                   styles.photoSlot,
                   uploaded && styles.photoUploaded,
@@ -78,7 +82,10 @@ export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
               >
                 {uploaded ? (
                   <>
-                    <Text style={styles.selfieEmoji}>{look}</Text>
+                    <Image
+                      source={{ uri: photos[index] }}
+                      style={styles.selfiePhotoImage}
+                    />
                     <View style={styles.removeBadge}>
                       <Text style={styles.removeText}>×</Text>
                     </View>
@@ -97,7 +104,7 @@ export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
           })}
         </View>
         <Text style={styles.prototypeHint}>
-          사진 영역을 누르면 프로토타입용 셀카 미리보기가 추가돼요.
+          사진을 누르면 삭제할 수 있어요.
         </Text>
 
         <Text style={styles.sectionTitle}>이렇게 평가받아요</Text>
@@ -150,6 +157,22 @@ export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
           </Text>
         </Pressable>
       </ScrollView>
+
+      <AppModal
+        visible={scoreRequested}
+        emoji="📸"
+        title="셀카 평가를 요청했어요!"
+        subtitle="다른 사용자들의 따뜻한 피드백이 모이면 알려드릴게요."
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              setScoreRequested(false);
+              onBack();
+            },
+          },
+        ]}
+      />
     </View>
   );
 }

@@ -37,23 +37,26 @@ export function BackHeader({
   onBack,
   backLabel,
   right,
+  size = 'default',
 }: {
   title: string;
   onBack: () => void;
   backLabel?: string;
   right?: ReactNode;
+  size?: 'default' | 'large';
 }) {
+  const s = size === 'large' ? largeBackHeaderStyles : backHeaderStyles;
   return (
-    <View style={backHeaderStyles.header}>
+    <View style={s.header}>
       <Pressable
         onPress={onBack}
-        style={backHeaderStyles.backButton}
+        style={s.backButton}
         accessibilityLabel={backLabel ?? `${title}에서 돌아가기`}
       >
-        <Text style={backHeaderStyles.backIcon}>‹</Text>
+        <Text style={s.backIcon}>‹</Text>
       </Pressable>
-      <Text style={backHeaderStyles.headerTitle}>{title}</Text>
-      {right ?? <View style={backHeaderStyles.headerSpacer} />}
+      <Text style={s.headerTitle}>{title}</Text>
+      {right ?? <View style={s.headerSpacer} />}
     </View>
   );
 }
@@ -85,6 +88,35 @@ const backHeaderStyles = StyleSheet.create({
   },
   headerTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   headerSpacer: { width: 36 },
+});
+
+const largeBackHeaderStyles = StyleSheet.create({
+  header: {
+    minHeight: 60,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 14,
+    backgroundColor: colors.mintPale,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    color: colors.ink,
+    fontSize: 32,
+    lineHeight: 34,
+    marginTop: -3,
+  },
+  headerTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
+  headerSpacer: { width: 38 },
 });
 
 export function SegmentTabs<T extends string>({

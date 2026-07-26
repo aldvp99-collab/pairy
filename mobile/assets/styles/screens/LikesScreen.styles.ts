@@ -60,6 +60,15 @@ export const styles = StyleSheet.create({
   },
   matchValue: { color: colors.mintDark, fontSize: 14, fontWeight: '900' },
   matchLabel: { color: colors.muted, fontSize: 8, marginTop: 1 },
+  repliedBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.coral,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginTop: 6,
+  },
+  repliedBadgeText: { color: colors.white, fontSize: 9, fontWeight: '900' },
   message: {
     borderRadius: 15,
     backgroundColor: colors.background,

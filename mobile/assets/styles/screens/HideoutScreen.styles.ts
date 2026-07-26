@@ -22,6 +22,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileEmoji: { fontSize: 44 },
+  profileAvatarImage: { width: 76, height: 76, borderRadius: 28 },
   editBadge: {
     position: 'absolute',
     right: -4,

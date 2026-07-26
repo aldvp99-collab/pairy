@@ -1,14 +1,8 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/screens/SettingsScreen.styles';
 import { colors } from '../../assets/styles/theme';
+import { AppModal } from '../components/AppModal';
 import { BackHeader } from '../components/ScreenHeader';
 import { WithdrawalScreen } from './WithdrawalScreen';
 import {
@@ -65,19 +59,8 @@ export function SettingsScreen({
     setSettings(current => ({ ...current, [key]: !current[key] }));
   };
 
-  const requestLogout = () => {
-    Alert.alert(
-      '로그아웃하시겠습니까?',
-      '언제든 다시 로그인해 Pairy를 이용할 수 있어요.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '확인',
-          onPress: onLogoutComplete,
-        },
-      ],
-    );
-  };
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const requestLogout = () => setLogoutConfirmOpen(true);
 
   if (withdrawalOpen) {
     return (
@@ -259,6 +242,28 @@ export function SettingsScreen({
         </Pressable>
         <Text style={styles.footer}>Pairy · 취향으로 이어지는 우리</Text>
       </ScrollView>
+
+      <AppModal
+        visible={logoutConfirmOpen}
+        emoji="👋"
+        title="로그아웃하시겠습니까?"
+        subtitle="언제든 다시 로그인해 Pairy를 이용할 수 있어요."
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              setLogoutConfirmOpen(false);
+              onLogoutComplete();
+            },
+          },
+          {
+            label: '취소',
+            onPress: () => setLogoutConfirmOpen(false),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setLogoutConfirmOpen(false)}
+      />
     </View>
   );
 }

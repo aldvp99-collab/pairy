@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { commonStyles } from '../common';
-import { colors } from '../theme';
+import { colors, shadow } from '../theme';
 
 export const styles = StyleSheet.create({
   container: commonStyles.screen,
@@ -53,6 +53,68 @@ export const styles = StyleSheet.create({
   form: { gap: 16 },
   fieldTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  birthRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  birthColumn: { flex: 1 },
+  birthSelect: {
+    minHeight: 60,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  birthValue: { color: colors.ink, fontSize: 16, fontWeight: '800' },
+  birthPlaceholder: { color: colors.muted, fontSize: 15 },
+  birthChevron: { color: colors.mintDark, fontWeight: '900', fontSize: 16 },
+  birthOptions: {
+    position: 'absolute',
+    bottom: '100%',
+    left: 0,
+    right: 0,
+    maxHeight: 220,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
+    zIndex: 10,
+    ...shadow,
+  },
+  birthOption: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  birthOptionText: { color: colors.ink, fontSize: 15, fontWeight: '700' },
+  regionResults: {
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  regionResult: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  regionPin: { color: colors.coral, fontSize: 16, marginRight: 9 },
+  regionResultText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+  selectedHint: {
+    color: colors.mintDark,
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 7,
+  },
   sticky: {
     position: 'absolute',
     bottom: 0,
