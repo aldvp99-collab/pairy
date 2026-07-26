@@ -5,8 +5,9 @@ import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
 import { HideoutIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/HideoutScreen.styles';
 import { SettingsScreen } from './SettingsScreen';
+import { SelfieScoreScreen } from './SelfieScoreScreen';
 
-type HideoutMode = 'home' | 'store' | 'verify' | 'settings';
+type HideoutMode = 'home' | 'store' | 'verify' | 'settings' | 'selfie';
 
 const drinkPacks = [
   { drinks: '30잔', price: '4,900원', bonus: '' },
@@ -30,6 +31,10 @@ export function HideoutScreen({
         onWithdrawComplete={onWithdrawComplete}
       />
     );
+  }
+
+  if (mode === 'selfie') {
+    return <SelfieScoreScreen onBack={() => setMode('home')} />;
   }
 
   return (
@@ -115,6 +120,7 @@ function HideoutHome({
           emoji="📸"
           title="셀카점수"
           description="서로의 좋은 점을 발견하는 프로필 피드백"
+          onPress={() => onOpen('selfie')}
         />
         <MenuRow
           emoji="⚙️"
