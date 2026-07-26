@@ -20,6 +20,12 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: -1.2,
   },
+  welcomeTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 10 },
   segment: {
     flexDirection: 'row',
