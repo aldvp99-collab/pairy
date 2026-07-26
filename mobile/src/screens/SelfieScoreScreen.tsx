@@ -3,17 +3,27 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { styles } from '../../assets/styles/screens/SelfieScoreScreen.styles';
 import { AppModal } from '../components/AppModal';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
 import { BackHeader } from '../components/ScreenHeader';
+import { useDrinks } from '../context/DrinkContext';
 
 const MAX_PHOTOS = 5;
 
 export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
+  const { spend } = useDrinks();
   const [photos, setPhotos] = useState<string[]>([]);
   const [scoreRequested, setScoreRequested] = useState(false);
   const photoCount = photos.length;
   const canSubmit = photoCount >= 3 && photoCount <= MAX_PHOTOS;
 
-  const requestScore = () => setScoreRequested(true);
+  const requestScore = () => {
+    if (spend(DRINK_COSTS.selfieScoreRequest, '셀카 점수 요청')) {
+      setScoreRequested(true);
+    }
+  };
 
   const addPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -135,9 +145,12 @@ export function SelfieScoreScreen({ onBack }: { onBack: () => void }) {
         <View style={styles.feeCard}>
           <Text style={styles.feeEmoji}>🥤</Text>
           <View style={styles.feeCopy}>
-            <Text style={styles.feeTitle}>평가 요청 · 드링크 8개</Text>
+            <Text style={styles.feeTitle}>
+              평가 요청 · 드링크 {DRINK_COSTS.selfieScoreRequest}개
+            </Text>
             <Text style={styles.feeText}>
-              요청을 완료하면 보유 드링크에서 차감돼요.
+              요청을 완료하면 보유 드링크에서 차감돼요.{' '}
+              {INSUFFICIENT_DRINK_NOTICE}
             </Text>
           </View>
         </View>

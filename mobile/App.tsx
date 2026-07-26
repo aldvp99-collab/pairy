@@ -13,10 +13,19 @@ import { SignupData, SignupScreen } from './src/screens/SignupScreen';
 import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { colors } from './assets/styles/theme';
 import { styles } from './assets/styles/App.styles';
+import { DrinkProvider } from './src/context/DrinkContext';
 
 type Screen = 'welcome' | 'auth' | 'signup' | 'main';
 
 export default function App() {
+  return (
+    <DrinkProvider>
+      <AppContent />
+    </DrinkProvider>
+  );
+}
+
+function AppContent() {
   const [screen, setScreen] = useState<Screen>('welcome');
   const [signupStep, setSignupStep] = useState(1);
   const [activeTab, setActiveTab] = useState<MainTab>('home');
