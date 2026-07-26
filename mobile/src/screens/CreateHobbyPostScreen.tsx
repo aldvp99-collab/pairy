@@ -9,22 +9,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { HOBBY_LABELS } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/CreateHobbyPostScreen.styles';
 
-const hobbies = [
-  '애니메이션',
-  '게임',
-  '야구',
-  '축구',
-  '볼링',
-  '배드민턴',
-  '러닝',
-  '등산',
-  '음주가무',
-  '맛집탐방',
-  '애견',
-  '바이크',
-];
+const hobbies = HOBBY_LABELS;
 
 interface CreateHobbyPostScreenProps {
   onBack: () => void;

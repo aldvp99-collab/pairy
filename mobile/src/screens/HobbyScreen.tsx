@@ -10,6 +10,7 @@ import {
   ShareIcon,
 } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
+import { HOBBY_LABELS } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/HobbyScreen.styles';
 
 type HobbyMode = 'gram' | 'note';
@@ -53,21 +54,7 @@ const initialGramPosts = [
   },
 ];
 
-const hobbyNoteCategories = [
-  '전체',
-  '애니메이션',
-  '게임',
-  '야구',
-  '축구',
-  '볼링',
-  '배드민턴',
-  '러닝',
-  '등산',
-  '음주가무',
-  '맛집탐방',
-  '애견',
-  '바이크',
-];
+const hobbyNoteCategories = ['전체', ...HOBBY_LABELS];
 
 type GramPost = (typeof initialGramPosts)[number];
 
