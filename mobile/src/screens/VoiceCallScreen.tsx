@@ -1,6 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/screens/VoiceCallScreen.styles';
+import { AppModal } from '../components/AppModal';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
+import { useDrinks } from '../context/DrinkContext';
+
+const INITIAL_CALL_SECONDS = 10 * 60;
+const EXTENSION_SECONDS = 5 * 60;
+const MAX_CALL_SECONDS = 30 * 60;
 
 export function VoiceCallScreen({
   name,
@@ -11,8 +21,13 @@ export function VoiceCallScreen({
   emoji: string;
   onEnd: (duration: number) => void;
 }) {
+  const { spend } = useDrinks();
   const [connected, setConnected] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [allowedSeconds, setAllowedSeconds] = useState(INITIAL_CALL_SECONDS);
+  const [extensionOpen, setExtensionOpen] = useState(false);
+  const [extensionCount, setExtensionCount] = useState(0);
+  const promptedAtLimit = useRef<number | null>(null);
   const ripple1 = useRef(new Animated.Value(0)).current;
   const ripple2 = useRef(new Animated.Value(0)).current;
 
@@ -47,11 +62,39 @@ export function VoiceCallScreen({
 
   useEffect(() => {
     if (!connected) return;
-    const interval = setInterval(() => setSeconds(current => current + 1), 1000);
+    const interval = setInterval(
+      () =>
+        setSeconds(current => {
+          const next = current + 1;
+          if (next >= allowedSeconds) {
+            onEnd(allowedSeconds);
+            return allowedSeconds;
+          }
+          return next;
+        }),
+      1000,
+    );
     return () => clearInterval(interval);
-  }, [connected]);
+  }, [allowedSeconds, connected, onEnd]);
+
+  useEffect(() => {
+    const remaining = allowedSeconds - seconds;
+    if (
+      connected &&
+      remaining <= EXTENSION_SECONDS &&
+      remaining > 0 &&
+      allowedSeconds < MAX_CALL_SECONDS &&
+      promptedAtLimit.current !== allowedSeconds
+    ) {
+      promptedAtLimit.current = allowedSeconds;
+      setExtensionOpen(true);
+    }
+  }, [allowedSeconds, connected, seconds]);
 
   const formattedTime = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const remainingSeconds = Math.max(0, allowedSeconds - seconds);
+  const formattedRemaining = `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+  const canExtend = allowedSeconds < MAX_CALL_SECONDS;
 
   const rippleStyle = (value: Animated.Value) => ({
     opacity: value.interpolate({
@@ -70,7 +113,12 @@ export function VoiceCallScreen({
       <View style={styles.top}>
         <Text style={styles.status}>{connected ? '통화 중' : '연결 중...'}</Text>
         <Text style={styles.name}>{name}</Text>
-        {connected && <Text style={styles.timer}>{formattedTime}</Text>}
+        {connected && (
+          <>
+            <Text style={styles.timer}>통화 {formattedTime}</Text>
+            <Text style={styles.timer}>남은 시간 {formattedRemaining}</Text>
+          </>
+        )}
       </View>
 
       <View style={styles.avatarWrap}>
@@ -82,6 +130,23 @@ export function VoiceCallScreen({
       </View>
 
       <View style={styles.callControls}>
+        {connected && canExtend && (
+          <Pressable
+            onPress={() => setExtensionOpen(true)}
+            style={styles.extendButton}
+            accessibilityRole="button"
+            accessibilityLabel="보이스톡 5분 연장"
+          >
+            <Text style={styles.extendText}>
+              5분 연장 · 드링크 {DRINK_COSTS.voiceTalkExtension}개
+            </Text>
+          </Pressable>
+        )}
+        {extensionCount > 0 && (
+          <Text style={styles.extensionStatus}>
+            통화 시간이 {extensionCount * 5}분 연장됐어요
+          </Text>
+        )}
         <Pressable
           onPress={() => onEnd(seconds)}
           style={styles.endButton}
@@ -92,6 +157,34 @@ export function VoiceCallScreen({
         </Pressable>
         <Text style={styles.endLabel}>통화 종료</Text>
       </View>
+      <AppModal
+        visible={extensionOpen}
+        emoji="⏱️"
+        title="보이스톡을 5분 연장할까요?"
+        subtitle={`드링크 ${DRINK_COSTS.voiceTalkExtension}개가 소모됩니다.\n${INSUFFICIENT_DRINK_NOTICE}`}
+        actions={[
+          {
+            label: '5분 연장하기',
+            onPress: () => {
+              if (
+                spend(DRINK_COSTS.voiceTalkExtension, '보이스톡 5분 연장')
+              ) {
+                setAllowedSeconds(current =>
+                  Math.min(MAX_CALL_SECONDS, current + EXTENSION_SECONDS),
+                );
+                setExtensionCount(current => current + 1);
+                setExtensionOpen(false);
+              }
+            },
+          },
+          {
+            label: '취소',
+            onPress: () => setExtensionOpen(false),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setExtensionOpen(false)}
+      />
     </View>
   );
 }

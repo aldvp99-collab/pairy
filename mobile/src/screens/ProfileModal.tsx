@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,6 +10,11 @@ import {
 import { PrimaryButton } from '../components/ui';
 import { InterestTags } from './HomeScreen';
 import { styles } from '../../assets/styles/screens/ProfileModal.styles';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
+import { useDrinks } from '../context/DrinkContext';
 
 export interface ProfilePerson {
   name: string;
@@ -44,6 +49,15 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ visible, onClose, person }: ProfileModalProps) {
+  const { spend } = useDrinks();
+  const wasVisible = useRef(false);
+
+  useEffect(() => {
+    if (visible && !wasVisible.current) {
+      spend(DRINK_COSTS.profileView, '프로필 보기');
+    }
+    wasVisible.current = visible;
+  }, [spend, visible]);
   const {
     name,
     age,
@@ -83,6 +97,10 @@ export function ProfileModal({ visible, onClose, person }: ProfileModalProps) {
             {age ? `, ${age}` : ''}
           </Text>
           <Text style={styles.profileMeta}>{meta}</Text>
+          <Text style={styles.profileMeta}>
+            프로필 열람에 드링크 {DRINK_COSTS.profileView}개가 사용돼요.{' '}
+            {INSUFFICIENT_DRINK_NOTICE}
+          </Text>
 
           <Text style={styles.sectionTitle}>{name}님 소개</Text>
           <Text style={styles.profileBio}>{bio}</Text>

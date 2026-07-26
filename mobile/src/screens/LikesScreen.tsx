@@ -8,6 +8,7 @@ import { HeartIcon } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/screens/LikesScreen.styles';
 import { ProfileModal } from './ProfileModal';
+import { DRINK_COSTS } from '../constants/drinks';
 
 type LikeMode = 'received' | 'sent';
 
@@ -221,7 +222,9 @@ export function LikesScreen({
                     style={styles.secondaryButton}
                     onPress={() => setProfileTarget(person)}
                   >
-                    <Text style={styles.secondaryText}>프로필 보기</Text>
+                    <Text style={styles.secondaryText}>
+                      프로필 보기 · {DRINK_COSTS.profileView}개
+                    </Text>
                   </Pressable>
                   {person.replied ? (
                     <Pressable
@@ -248,9 +251,9 @@ export function LikesScreen({
 
       <AppModal
         visible={likeSendStep === 'confirm'}
-        emoji="🥤"
+        emoji="💌"
         title="호감을 보내시겠어요?"
-        subtitle="드링크 2개가 소모됩니다."
+        subtitle="따뜻한 한마디를 함께 보내면 마음을 더 잘 전할 수 있어요."
         actions={[
           { label: '확인', onPress: () => setLikeSendStep('compose') },
           { label: '취소', onPress: resetLikeSend, secondary: true },

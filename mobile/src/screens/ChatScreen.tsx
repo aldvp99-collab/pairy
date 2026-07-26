@@ -3,11 +3,17 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
 import { AppModal } from '../components/AppModal';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+  MANNER_DEPOSIT_NOTICE,
+} from '../constants/drinks';
 import { ChatBubbleIcon } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/screens/ChatScreen.styles';
 import { ChatRoomScreen, ChatRoomInfo } from './ChatRoomScreen';
 import { CreateGroupChatScreen } from './CreateGroupChatScreen';
+import { useDrinks } from '../context/DrinkContext';
 
 type ChatMode = 'direct' | 'group' | 'voice';
 
@@ -76,6 +82,7 @@ export function ChatScreen({
   pendingChatTarget?: { name: string; emoji: string } | null;
   onPendingChatTargetHandled?: () => void;
 }) {
+  const { spend, openDirectChat } = useDrinks();
   const [mode, setMode] = useState<ChatMode>('direct');
   const [selectedRoom, setSelectedRoom] = useState<ChatRoomInfo | null>(null);
   const [creatingGroup, setCreatingGroup] = useState(false);
@@ -124,6 +131,7 @@ export function ChatScreen({
       <CreateGroupChatScreen
         onBack={() => setCreatingGroup(false)}
         onSubmit={({ title, emoji }) => {
+          if (!spend(DRINK_COSTS.groupChatEntry, '단톡방 입장')) return;
           setGroupRooms(current => [
             {
               emoji,
@@ -180,7 +188,11 @@ export function ChatScreen({
       {mode === 'group' && (
         <GroupChats
           rooms={groupRooms}
-          onOpenRoom={setSelectedRoom}
+          onOpenRoom={room => {
+            if (spend(DRINK_COSTS.groupChatEntry, '단톡방 입장')) {
+              setSelectedRoom(room);
+            }
+          }}
           onCreateRoom={() => setCreatingGroup(true)}
         />
       )}
@@ -191,12 +203,17 @@ export function ChatScreen({
         visible={chatOpenRequest !== null}
         emoji="💬"
         title="대화창을 개설하시겠어요?"
-        subtitle="드링크 25개가 소모됩니다."
+        subtitle={`드링크 ${DRINK_COSTS.directChatOpen}개가 소모됩니다.\n\n${MANNER_DEPOSIT_NOTICE}\n\n${INSUFFICIENT_DRINK_NOTICE}`}
         actions={[
           {
             label: '확인',
             onPress: () => {
-              if (chatOpenRequest) openChatWith(chatOpenRequest);
+              if (
+                chatOpenRequest &&
+                openDirectChat(chatOpenRequest.name)
+              ) {
+                openChatWith(chatOpenRequest);
+              }
               setChatOpenRequest(null);
             },
           },

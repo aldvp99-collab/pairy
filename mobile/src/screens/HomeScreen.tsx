@@ -13,6 +13,11 @@ import { Logo, PrimaryButton } from '../components/ui';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { HOBBIES } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/HomeScreen.styles';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
+import { useDrinks } from '../context/DrinkContext';
 
 interface HomeScreenProps {
   onProfile: () => void;
@@ -40,6 +45,7 @@ export function HomeScreen({
   onSelectHobbyCategory,
   badges,
 }: HomeScreenProps) {
+  const { spend } = useDrinks();
   const [candidates, setCandidates] = useState(pickCandidates);
   const [activeIndex, setActiveIndex] = useState(0);
   const [pagerWidth, setPagerWidth] = useState(0);
@@ -51,6 +57,11 @@ export function HomeScreen({
   const [rerollConfirmOpen, setRerollConfirmOpen] = useState(false);
 
   const rerollCandidates = () => {
+    if (!spend(DRINK_COSTS.newMatchRecommendation, '새로운 이성 추천')) {
+      setRerollConfirmOpen(false);
+      onNavigate('hideout');
+      return;
+    }
     setCandidates(pickCandidates());
     setActiveIndex(0);
     pagerRef.current?.scrollTo({ x: 0, animated: false });
@@ -143,7 +154,7 @@ export function HomeScreen({
           <PrimaryButton label="프로필 자세히 보기" onPress={onProfile} />
           <View style={styles.shareAction}>
             <PrimaryButton
-              label="취미공유  [드링크 10개]"
+              label="취미 공유"
               secondary
               onPress={shareHobbies}
             />
@@ -193,7 +204,7 @@ export function HomeScreen({
         visible={shareStep === 'confirm'}
         emoji="🥤"
         title="취미를 공유하시겠어요?"
-        subtitle="드링크 10개가 소모됩니다."
+        subtitle="공유할 취미 이야기를 작성해 주세요."
         actions={[
           { label: '확인', onPress: () => setShareStep('compose') },
           { label: '취소', onPress: () => setShareStep('idle'), secondary: true },
@@ -233,7 +244,7 @@ export function HomeScreen({
         visible={rerollConfirmOpen}
         emoji="🥤"
         title="새로운 이상형을 확인하시겠어요?"
-        subtitle="드링크 2개가 소모됩니다."
+        subtitle={`드링크 ${DRINK_COSTS.newMatchRecommendation}개가 소모됩니다.\n${INSUFFICIENT_DRINK_NOTICE}`}
         actions={[
           {
             label: '확인',

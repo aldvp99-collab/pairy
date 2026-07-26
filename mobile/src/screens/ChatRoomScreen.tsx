@@ -14,6 +14,11 @@ import { styles } from '../../assets/styles/screens/ChatRoomScreen.styles';
 import { AppModal } from '../components/AppModal';
 import { ChatProfileScreen } from './ChatProfileScreen';
 import { VoiceCallScreen } from './VoiceCallScreen';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
+import { useDrinks } from '../context/DrinkContext';
 
 export interface ChatRoomInfo {
   title: string;
@@ -89,6 +94,7 @@ export function ChatRoomScreen({
   room: ChatRoomInfo;
   onBack: () => void;
 }) {
+  const { spend } = useDrinks();
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(
     room.isGroup ? groupMessages : directMessages,
@@ -413,12 +419,17 @@ export function ChatRoomScreen({
         visible={pendingCallTarget !== null}
         emoji="🎙️"
         title="보이스톡을 시작할까요?"
-        subtitle="보이스톡 통화 시 드링크 5개가 소모됩니다."
+        subtitle={`같은 취미의 상대와 빠른 대화를 시작하면 드링크 ${DRINK_COSTS.hobbyVoiceTalk}개가 소모됩니다.\n${INSUFFICIENT_DRINK_NOTICE}`}
         actions={[
           {
             label: '확인',
             onPress: () => {
-              setCallTarget(pendingCallTarget);
+              if (
+                pendingCallTarget &&
+                spend(DRINK_COSTS.hobbyVoiceTalk, '같은 취미 보이스톡')
+              ) {
+                setCallTarget(pendingCallTarget);
+              }
               setPendingCallTarget(null);
             },
           },

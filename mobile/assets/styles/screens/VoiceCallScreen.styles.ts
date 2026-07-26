@@ -37,6 +37,20 @@ export const styles = StyleSheet.create({
   },
   avatarEmoji: { fontSize: 74 },
   callControls: { alignItems: 'center', gap: 10 },
+  extendButton: {
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    marginBottom: 8,
+  },
+  extendText: { color: colors.white, fontSize: 13, fontWeight: '800' },
+  extensionStatus: {
+    color: colors.mint,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
   endButton: {
     width: 72,
     height: 72,

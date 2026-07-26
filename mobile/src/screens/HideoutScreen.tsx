@@ -9,6 +9,12 @@ import { SelfieScoreScreen } from './SelfieScoreScreen';
 import { VerificationScreen } from './VerificationScreens';
 import { MyProfileModal } from './MyProfileModal';
 import { SignupData } from './SignupScreen';
+import { DrinkDepositScreen } from './DrinkDepositScreen';
+import { useDrinks } from '../context/DrinkContext';
+import {
+  DRINK_PACKS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
 
 type HideoutMode =
   | 'home'
@@ -17,15 +23,10 @@ type HideoutMode =
   | 'settings'
   | 'selfie'
   | 'workVerify'
-  | 'schoolVerify';
+  | 'schoolVerify'
+  | 'deposit';
 
 type VerificationStatus = 'none' | 'pending' | 'verified';
-
-const drinkPacks = [
-  { drinks: '30잔', price: '4,900원', bonus: '' },
-  { drinks: '65잔', price: '9,900원', bonus: '+5' },
-  { drinks: '110잔', price: '14,900원', bonus: '+10' },
-];
 
 export function HideoutScreen({
   onNavigate,
@@ -54,6 +55,7 @@ export function HideoutScreen({
   photoUri: string | null;
   onChangePhoto: (uri: string) => void;
 }) {
+  const { balance, lockedDeposit } = useDrinks();
   const [mode, setMode] = useState<HideoutMode>('home');
   const [workStatus, setWorkStatus] = useState<VerificationStatus>('none');
   const [schoolStatus, setSchoolStatus] = useState<VerificationStatus>('none');
@@ -95,6 +97,10 @@ export function HideoutScreen({
     );
   }
 
+  if (mode === 'deposit') {
+    return <DrinkDepositScreen onBack={() => setMode('home')} />;
+  }
+
   return (
     <View style={styles.container}>
       <ScreenHeader
@@ -119,6 +125,8 @@ export function HideoutScreen({
           onOpenProfile={() => setMyProfileOpen(true)}
           signupData={signupData}
           photoUri={photoUri}
+          balance={balance}
+          lockedDeposit={lockedDeposit}
         />
       )}
       {mode === 'store' && <Store />}
@@ -153,11 +161,15 @@ function HideoutHome({
   onOpenProfile,
   signupData,
   photoUri,
+  balance,
+  lockedDeposit,
 }: {
   onOpen: (mode: HideoutMode) => void;
   onOpenProfile: () => void;
   signupData: SignupData | null;
   photoUri: string | null;
+  balance: number;
+  lockedDeposit: number;
 }) {
   const name = signupData?.nickname || '하루';
   const age = signupData?.birthYear
@@ -198,7 +210,9 @@ function HideoutHome({
       <View style={styles.wallet}>
         <View>
           <Text style={styles.walletLabel}>MY DRINK</Text>
-          <Text style={styles.walletValue}>24 <Text style={styles.walletUnit}>잔</Text></Text>
+          <Text style={styles.walletValue}>
+            {balance.toLocaleString()} <Text style={styles.walletUnit}>개</Text>
+          </Text>
         </View>
         <Text style={styles.walletEmoji}>🥤</Text>
         <Pressable style={styles.chargeButton} onPress={() => onOpen('store')}>
@@ -214,6 +228,12 @@ function HideoutHome({
           description="대화에 사용할 드링크를 충전해요"
           badge="EVENT"
           onPress={() => onOpen('store')}
+        />
+        <MenuRow
+          emoji="🔐"
+          title="매너 보증금"
+          description={`잠긴 보증금 ${lockedDeposit.toLocaleString()}개와 이용 내역을 확인해요`}
+          onPress={() => onOpen('deposit')}
         />
         <MenuRow
           emoji="🪪"
@@ -240,7 +260,7 @@ function HideoutHome({
         <View>
           <Text style={styles.selfieEyebrow}>PROFILE FEEDBACK</Text>
           <Text style={styles.selfieTitle}>내 사진의 매력을{'\n'}발견해볼까요?</Text>
-          <Text style={styles.selfiePrice}>드링크 8잔</Text>
+          <Text style={styles.selfiePrice}>드링크 9개</Text>
         </View>
         <Text style={styles.selfieEmoji}>✨</Text>
       </View>
@@ -289,6 +309,7 @@ function MenuRow({
 }
 
 function Store() {
+  const { balance, charge } = useDrinks();
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
@@ -298,28 +319,39 @@ function Store() {
         <View>
           <Text style={styles.storeEyebrow}>PAIRY DRINK STORE</Text>
           <Text style={styles.storeTitle}>좋은 대화에 필요한{'\n'}작은 한 잔</Text>
-          <Text style={styles.storeBody}>보유 드링크 24잔</Text>
+          <Text style={styles.storeBody}>
+            보유 드링크 {balance.toLocaleString()}개
+          </Text>
         </View>
         <Text style={styles.storeEmoji}>🥤</Text>
       </View>
       <Text style={styles.sectionTitle}>드링크 충전</Text>
-      {drinkPacks.map((pack, index) => (
-        <Pressable key={pack.drinks} style={styles.pack}>
+      {DRINK_PACKS.map((pack, index) => (
+        <Pressable
+          key={pack.price}
+          style={styles.pack}
+          onPress={() => charge(pack.total, `${pack.total.toLocaleString()}개 충전`)}
+        >
           <View style={[styles.packIcon, index === 1 && styles.packIconPopular]}>
             <Text style={styles.packEmoji}>⚡</Text>
           </View>
           <View style={styles.packCopy}>
             <View style={styles.packTitleRow}>
-              <Text style={styles.packDrinks}>{pack.drinks}</Text>
-              {pack.bonus && <Text style={styles.bonus}>보너스 {pack.bonus}</Text>}
+              <Text style={styles.packDrinks}>{pack.total.toLocaleString()}개</Text>
+              {pack.bonus > 0 && (
+                <Text style={styles.bonus}>보너스 +{pack.bonus}개</Text>
+              )}
             </View>
-            <Text style={styles.packDetail}>대화와 호감 보내기에 사용할 수 있어요</Text>
+            <Text style={styles.packDetail}>
+              {pack.base.toLocaleString()}개 + 보너스 {pack.bonus.toLocaleString()}개
+            </Text>
           </View>
           <Text style={styles.packPrice}>{pack.price}</Text>
         </Pressable>
       ))}
       <Text style={styles.policy}>
-        구매한 드링크는 Pairy 서비스 안에서만 사용할 수 있어요.
+        구매한 드링크는 Pairy 서비스 안에서만 사용할 수 있어요.{'\n'}
+        {INSUFFICIENT_DRINK_NOTICE}
       </Text>
     </ScrollView>
   );

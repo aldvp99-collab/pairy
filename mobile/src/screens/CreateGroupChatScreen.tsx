@@ -11,6 +11,10 @@ import {
 import { HOBBIES } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/CreateGroupChatScreen.styles';
 import { BackHeader } from '../components/ScreenHeader';
+import {
+  DRINK_COSTS,
+  INSUFFICIENT_DRINK_NOTICE,
+} from '../constants/drinks';
 
 const roomThemes = HOBBIES;
 
@@ -131,9 +135,12 @@ export function CreateGroupChatScreen({
         <View style={styles.feeCard}>
           <Text style={styles.feeEmoji}>🥤</Text>
           <View style={styles.feeCopy}>
-            <Text style={styles.feeTitle}>입장비 드링크 5개</Text>
+            <Text style={styles.feeTitle}>
+              입장비 드링크 {DRINK_COSTS.groupChatEntry}개
+            </Text>
             <Text style={styles.feeText}>
-              개설자와 참여자 모두 입장 시 드링크 5개가 사용돼요.
+              개설자와 참여자 모두 입장 시 드링크 {DRINK_COSTS.groupChatEntry}개가
+              사용돼요. {INSUFFICIENT_DRINK_NOTICE}
             </Text>
           </View>
         </View>
