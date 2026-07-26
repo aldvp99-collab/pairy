@@ -1,13 +1,25 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
 import { HideoutIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/HideoutScreen.styles';
 import { SettingsScreen } from './SettingsScreen';
 import { SelfieScoreScreen } from './SelfieScoreScreen';
+import { VerificationScreen } from './VerificationScreens';
+import { MyProfileModal } from './MyProfileModal';
+import { SignupData } from './SignupScreen';
 
-type HideoutMode = 'home' | 'store' | 'verify' | 'settings' | 'selfie';
+type HideoutMode =
+  | 'home'
+  | 'store'
+  | 'verify'
+  | 'settings'
+  | 'selfie'
+  | 'workVerify'
+  | 'schoolVerify';
+
+type VerificationStatus = 'none' | 'pending' | 'verified';
 
 const drinkPacks = [
   { drinks: '30잔', price: '4,900원', bonus: '' },
@@ -19,12 +31,33 @@ export function HideoutScreen({
   onNavigate,
   onLogoutComplete,
   onWithdrawComplete,
+  badges,
+  phoneVerified,
+  signupData,
+  bio,
+  onChangeBio,
+  tagline,
+  onChangeTagline,
+  photoUri,
+  onChangePhoto,
 }: {
   onNavigate: (tab: MainTab) => void;
   onLogoutComplete: () => void;
   onWithdrawComplete: () => void;
+  badges?: Partial<Record<MainTab, boolean>>;
+  phoneVerified: boolean;
+  signupData: SignupData | null;
+  bio: string;
+  onChangeBio: (value: string) => void;
+  tagline: string;
+  onChangeTagline: (value: string) => void;
+  photoUri: string | null;
+  onChangePhoto: (uri: string) => void;
 }) {
   const [mode, setMode] = useState<HideoutMode>('home');
+  const [workStatus, setWorkStatus] = useState<VerificationStatus>('none');
+  const [schoolStatus, setSchoolStatus] = useState<VerificationStatus>('none');
+  const [myProfileOpen, setMyProfileOpen] = useState(false);
 
   if (mode === 'settings') {
     return (
@@ -38,6 +71,28 @@ export function HideoutScreen({
 
   if (mode === 'selfie') {
     return <SelfieScoreScreen onBack={() => setMode('home')} />;
+  }
+
+  if (mode === 'workVerify') {
+    return (
+      <VerificationScreen
+        kind="work"
+        onBack={() => setMode('verify')}
+        onVerified={() => setWorkStatus('verified')}
+        onSubmittedForReview={() => setWorkStatus('pending')}
+      />
+    );
+  }
+
+  if (mode === 'schoolVerify') {
+    return (
+      <VerificationScreen
+        kind="school"
+        onBack={() => setMode('verify')}
+        onVerified={() => setSchoolStatus('verified')}
+        onSubmittedForReview={() => setSchoolStatus('pending')}
+      />
+    );
   }
 
   return (
@@ -59,39 +114,86 @@ export function HideoutScreen({
       />
 
       {mode === 'home' && (
-        <HideoutHome onOpen={setMode} />
+        <HideoutHome
+          onOpen={setMode}
+          onOpenProfile={() => setMyProfileOpen(true)}
+          signupData={signupData}
+          photoUri={photoUri}
+        />
       )}
       {mode === 'store' && <Store />}
-      {mode === 'verify' && <Verification />}
-      <MainNavigation activeTab="hideout" onNavigate={onNavigate} />
+      {mode === 'verify' && (
+        <Verification
+          phoneVerified={phoneVerified}
+          workStatus={workStatus}
+          schoolStatus={schoolStatus}
+          onOpenWork={() => setMode('workVerify')}
+          onOpenSchool={() => setMode('schoolVerify')}
+        />
+      )}
+      <MainNavigation activeTab="hideout" onNavigate={onNavigate} badges={badges} />
+
+      <MyProfileModal
+        visible={myProfileOpen}
+        onClose={() => setMyProfileOpen(false)}
+        data={signupData}
+        bio={bio}
+        onChangeBio={onChangeBio}
+        tagline={tagline}
+        onChangeTagline={onChangeTagline}
+        photoUri={photoUri}
+        onChangePhoto={onChangePhoto}
+      />
     </View>
   );
 }
 
 function HideoutHome({
   onOpen,
+  onOpenProfile,
+  signupData,
+  photoUri,
 }: {
   onOpen: (mode: HideoutMode) => void;
+  onOpenProfile: () => void;
+  signupData: SignupData | null;
+  photoUri: string | null;
 }) {
+  const name = signupData?.nickname || '하루';
+  const age = signupData?.birthYear
+    ? new Date().getFullYear() - Number(signupData.birthYear)
+    : 27;
+  const job = signupData?.job || '디자이너';
+  const region = signupData?.region || '서울 성동구';
+
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.profileCard}>
+      <Pressable
+        style={styles.profileCard}
+        onPress={onOpenProfile}
+        accessibilityRole="button"
+        accessibilityLabel="내 프로필 상세 보기"
+      >
         <View style={styles.profileAvatar}>
-          <Text style={styles.profileEmoji}>🐰</Text>
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.profileAvatarImage} />
+          ) : (
+            <Text style={styles.profileEmoji}>🐰</Text>
+          )}
           <View style={styles.editBadge}><Text style={styles.editText}>✎</Text></View>
         </View>
         <View style={styles.profileCopy}>
-          <Text style={styles.profileName}>하루, 27</Text>
-          <Text style={styles.profileMeta}>디자이너 · 서울 성동구</Text>
+          <Text style={styles.profileName}>{name}, {age}</Text>
+          <Text style={styles.profileMeta}>{job} · {region}</Text>
           <View style={styles.profileProgress}>
             <View style={styles.profileProgressFill} />
           </View>
           <Text style={styles.profilePercent}>프로필 80% 완성</Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.wallet}>
         <View>
@@ -223,7 +325,54 @@ function Store() {
   );
 }
 
-function Verification() {
+function statusLabel(status: VerificationStatus) {
+  if (status === 'verified') return '완료';
+  if (status === 'pending') return '심사 중';
+  return '인증하기';
+}
+
+function Verification({
+  phoneVerified,
+  workStatus,
+  schoolStatus,
+  onOpenWork,
+  onOpenSchool,
+}: {
+  phoneVerified: boolean;
+  workStatus: VerificationStatus;
+  schoolStatus: VerificationStatus;
+  onOpenWork: () => void;
+  onOpenSchool: () => void;
+}) {
+  const items: {
+    emoji: string;
+    title: string;
+    description: string;
+    status: VerificationStatus;
+    onPress?: () => void;
+  }[] = [
+    {
+      emoji: '🏢',
+      title: '직장 인증',
+      description: '회사 이메일 또는 재직 서류',
+      status: workStatus,
+      onPress: onOpenWork,
+    },
+    {
+      emoji: '🎓',
+      title: '학교 인증',
+      description: '학교 이메일 또는 학생증',
+      status: schoolStatus,
+      onPress: onOpenSchool,
+    },
+    {
+      emoji: '📱',
+      title: '휴대폰 인증',
+      description: '본인 명의 휴대폰으로 인증',
+      status: phoneVerified ? 'verified' : 'none',
+    },
+  ];
+
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
@@ -241,21 +390,27 @@ function Verification() {
         </View>
       </View>
       <Text style={styles.sectionTitle}>인증할 항목</Text>
-      {[
-        ['🏢', '직장 인증', '회사 이메일 또는 재직 서류'],
-        ['🎓', '학교 인증', '학교 이메일 또는 학생증'],
-        ['📱', '휴대폰 인증', '본인 명의 휴대폰으로 인증'],
-      ].map(([emoji, title, description], index) => (
-        <Pressable key={title} style={styles.verifyRow}>
+      {items.map(item => (
+        <Pressable
+          key={item.title}
+          style={styles.verifyRow}
+          onPress={item.onPress}
+          disabled={!item.onPress}
+        >
           <View style={styles.verifyRowIcon}>
-            <Text style={styles.verifyRowEmoji}>{emoji}</Text>
+            <Text style={styles.verifyRowEmoji}>{item.emoji}</Text>
           </View>
           <View style={styles.verifyRowCopy}>
-            <Text style={styles.verifyRowTitle}>{title}</Text>
-            <Text style={styles.verifyRowBody}>{description}</Text>
+            <Text style={styles.verifyRowTitle}>{item.title}</Text>
+            <Text style={styles.verifyRowBody}>{item.description}</Text>
           </View>
-          <Text style={[styles.verifyStatus, index === 2 && styles.verified]}>
-            {index === 2 ? '완료' : '인증하기'}
+          <Text
+            style={[
+              styles.verifyStatus,
+              item.status === 'verified' && styles.verified,
+            ]}
+          >
+            {statusLabel(item.status)}
           </Text>
         </Pressable>
       ))}

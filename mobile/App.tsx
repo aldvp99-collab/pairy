@@ -121,7 +121,16 @@ export default function App() {
       )}
       {screen === 'main' && activeTab === 'hideout' && (
         <HideoutScreen
-          onNavigate={setActiveTab}
+          onNavigate={navigate}
+          badges={newActivity}
+          phoneVerified={phoneVerified}
+          signupData={signupData}
+          bio={bio}
+          onChangeBio={setBio}
+          tagline={tagline}
+          onChangeTagline={setTagline}
+          photoUri={photoUri}
+          onChangePhoto={setPhotoUri}
           onLogoutComplete={() => {
             setActiveTab('home');
             setScreen('auth');

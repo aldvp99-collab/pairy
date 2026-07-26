@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +12,7 @@ import {
 import { EyeIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/SettingsDetailScreens.styles';
 import { colors } from '../../assets/styles/theme';
+import { AppModal } from '../components/AppModal';
 import { BackHeader } from '../components/ScreenHeader';
 import {
   getPasswordRules,
@@ -145,21 +145,9 @@ const initialBlockedUsers: BlockedUser[] = [
 
 export function BlockedUsersScreen({ onBack }: { onBack: () => void }) {
   const [users, setUsers] = useState(initialBlockedUsers);
+  const [unblockTarget, setUnblockTarget] = useState<BlockedUser | null>(null);
 
-  const unblock = (user: BlockedUser) => {
-    Alert.alert(
-      '차단을 해제하시겠어요?',
-      `${user.name}님이 다시 내 프로필을 보고 대화를 요청할 수 있어요.`,
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '확인',
-          onPress: () =>
-            setUsers(current => current.filter(item => item.id !== user.id)),
-        },
-      ],
-    );
-  };
+  const unblock = (user: BlockedUser) => setUnblockTarget(user);
 
   return (
     <View style={styles.container}>
@@ -204,6 +192,32 @@ export function BlockedUsersScreen({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </ScrollView>
+
+      <AppModal
+        visible={unblockTarget !== null}
+        emoji="🔓"
+        title="차단을 해제하시겠어요?"
+        subtitle={
+          unblockTarget
+            ? `${unblockTarget.name}님이 다시 내 프로필을 보고 대화를 요청할 수 있어요.`
+            : undefined
+        }
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              if (unblockTarget) {
+                setUsers(current =>
+                  current.filter(item => item.id !== unblockTarget.id),
+                );
+              }
+              setUnblockTarget(null);
+            },
+          },
+          { label: '취소', onPress: () => setUnblockTarget(null), secondary: true },
+        ]}
+        onRequestClose={() => setUnblockTarget(null)}
+      />
     </View>
   );
 }
@@ -216,6 +230,9 @@ export function PrivacyManagementScreen({
   const [analytics, setAnalytics] = useState(true);
   const [personalization, setPersonalization] = useState(true);
   const [activityHistory, setActivityHistory] = useState(false);
+  const [downloadRequested, setDownloadRequested] = useState(false);
+  const [deleteHistoryConfirmOpen, setDeleteHistoryConfirmOpen] =
+    useState(false);
 
   return (
     <View style={styles.container}>
@@ -273,13 +290,7 @@ export function PrivacyManagementScreen({
         <Text style={styles.sectionTitle}>내 데이터 관리</Text>
         <Pressable
           style={styles.manageButton}
-          onPress={() =>
-            Alert.alert(
-              '데이터 다운로드 요청',
-              '준비가 완료되면 가입 이메일로 다운로드 링크를 보내드릴게요.',
-              [{ text: '확인' }],
-            )
-          }
+          onPress={() => setDownloadRequested(true)}
         >
           <Text style={styles.manageButtonIcon}>⇩</Text>
           <View style={styles.rowCopy}>
@@ -290,16 +301,7 @@ export function PrivacyManagementScreen({
         </Pressable>
         <Pressable
           style={styles.manageButton}
-          onPress={() =>
-            Alert.alert(
-              '활동 기록을 삭제할까요?',
-              '검색 및 열람 기록이 삭제되며 복구할 수 없어요.',
-              [
-                { text: '취소', style: 'cancel' },
-                { text: '삭제', style: 'destructive' },
-              ],
-            )
-          }
+          onPress={() => setDeleteHistoryConfirmOpen(true)}
         >
           <Text style={styles.manageButtonIcon}>⌫</Text>
           <View style={styles.rowCopy}>
@@ -309,6 +311,29 @@ export function PrivacyManagementScreen({
           <Text style={styles.chevron}>›</Text>
         </Pressable>
       </ScrollView>
+
+      <AppModal
+        visible={downloadRequested}
+        emoji="⇩"
+        title="데이터 다운로드 요청"
+        subtitle="준비가 완료되면 가입 이메일로 다운로드 링크를 보내드릴게요."
+        actions={[{ label: '확인', onPress: () => setDownloadRequested(false) }]}
+      />
+      <AppModal
+        visible={deleteHistoryConfirmOpen}
+        emoji="⌫"
+        title="활동 기록을 삭제할까요?"
+        subtitle="검색 및 열람 기록이 삭제되며 복구할 수 없어요."
+        actions={[
+          { label: '삭제', onPress: () => setDeleteHistoryConfirmOpen(false) },
+          {
+            label: '취소',
+            onPress: () => setDeleteHistoryConfirmOpen(false),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setDeleteHistoryConfirmOpen(false)}
+      />
     </View>
   );
 }
@@ -357,14 +382,8 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
   const canChange =
     currentPassword.length > 0 && isValidPassword(newPassword) && matches;
 
-  const complete = () => {
-    Alert.alert(
-      '비밀번호가 변경됐어요',
-      '다음 로그인부터 새로운 비밀번호를 사용해주세요.',
-      [{ text: '확인', onPress: onBack }],
-      { cancelable: false },
-    );
-  };
+  const [changedModalOpen, setChangedModalOpen] = useState(false);
+  const complete = () => setChangedModalOpen(true);
 
   return (
     <KeyboardAvoidingView
@@ -439,6 +458,22 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.passwordButtonText}>비밀번호 변경하기</Text>
         </Pressable>
       </ScrollView>
+
+      <AppModal
+        visible={changedModalOpen}
+        emoji="🔑"
+        title="비밀번호가 변경됐어요"
+        subtitle="다음 로그인부터 새로운 비밀번호를 사용해주세요."
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              setChangedModalOpen(false);
+              onBack();
+            },
+          },
+        ]}
+      />
     </KeyboardAvoidingView>
   );
 }

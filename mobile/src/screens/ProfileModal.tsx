@@ -11,12 +11,52 @@ import { PrimaryButton } from '../components/ui';
 import { InterestTags } from './HomeScreen';
 import { styles } from '../../assets/styles/screens/ProfileModal.styles';
 
+export interface ProfilePerson {
+  name: string;
+  age?: number;
+  emoji: string;
+  meta: string;
+  bio: string;
+  tagsLabel?: string;
+  tags: string[];
+  matchPercent?: number;
+  commonInterestsText?: string;
+  quote: string;
+}
+
+const DEFAULT_PERSON: ProfilePerson = {
+  name: '윤서',
+  age: 28,
+  emoji: '🧑🏻‍🎨',
+  meta: '일러스트레이터 · 8.9km',
+  bio: '좋아하는 것을 오래 좋아하는 사람이에요.\n주말엔 전시를 보고 새로운 카페를 찾아요.',
+  tagsLabel: '함께 좋아하는 것',
+  tags: ['러닝', '애니메이션', '맛집탐방'],
+  matchPercent: 82,
+  commonInterestsText: '공통 관심사 3개',
+  quote: '같이 한강을 달리고 맛있는 브런치 먹어요!',
+};
+
 interface ProfileModalProps {
   visible: boolean;
   onClose: () => void;
+  person?: ProfilePerson;
 }
 
-export function ProfileModal({ visible, onClose }: ProfileModalProps) {
+export function ProfileModal({ visible, onClose, person }: ProfileModalProps) {
+  const {
+    name,
+    age,
+    emoji,
+    meta,
+    bio,
+    tagsLabel = '함께 좋아하는 것',
+    tags,
+    matchPercent,
+    commonInterestsText,
+    quote,
+  } = person ?? DEFAULT_PERSON;
+
   return (
     <Modal
       visible={visible}
@@ -35,32 +75,34 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.profileHero}>
-            <Text style={styles.profileEmoji}>🧑🏻‍🎨</Text>
+            <Text style={styles.profileEmoji}>{emoji}</Text>
             <View style={styles.onlineDot} />
           </View>
-          <Text style={styles.profileName}>윤서, 28</Text>
-          <Text style={styles.profileMeta}>일러스트레이터 · 8.9km</Text>
-          <Text style={styles.profileBio}>
-            좋아하는 것을 오래 좋아하는 사람이에요.{'\n'}
-            주말엔 전시를 보고 새로운 카페를 찾아요.
+          <Text style={styles.profileName}>
+            {name}
+            {age ? `, ${age}` : ''}
           </Text>
+          <Text style={styles.profileMeta}>{meta}</Text>
 
-          <View style={styles.scoreCard}>
-            <Text style={styles.scoreValue}>82%</Text>
-            <View>
-              <Text style={styles.scoreTitle}>취향이 잘 맞아요</Text>
-              <Text style={styles.scoreBody}>공통 관심사 3개</Text>
+          <Text style={styles.sectionTitle}>{name}님 소개</Text>
+          <Text style={styles.profileBio}>{bio}</Text>
+
+          {matchPercent !== undefined && (
+            <View style={styles.scoreCard}>
+              <Text style={styles.scoreValue}>{matchPercent}%</Text>
+              <View>
+                <Text style={styles.scoreTitle}>취향이 잘 맞아요</Text>
+                <Text style={styles.scoreBody}>{commonInterestsText}</Text>
+              </View>
             </View>
-          </View>
+          )}
 
-          <Text style={styles.sectionTitle}>함께 좋아하는 것</Text>
-          <InterestTags />
+          <Text style={styles.sectionTitle}>{tagsLabel}</Text>
+          <InterestTags tags={tags} />
 
-          <Text style={styles.sectionTitle}>윤서의 한마디</Text>
+          <Text style={styles.sectionTitle}>{name}님의 한마디</Text>
           <View style={styles.quote}>
-            <Text style={styles.quoteText}>
-              “같이 한강을 달리고 맛있는 브런치 먹어요!”
-            </Text>
+            <Text style={styles.quoteText}>“{quote}”</Text>
           </View>
         </ScrollView>
 
