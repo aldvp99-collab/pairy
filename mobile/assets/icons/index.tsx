@@ -125,3 +125,19 @@ export function HideoutIcon({ size = 28 }: IconProps) {
     </View>
   );
 }
+
+export function EyeIcon({
+  visible,
+  color = colors.muted,
+  size = 22,
+}: IconProps & { visible: boolean }) {
+  return (
+    <View style={[styles.frame, { width: size, height: size }]}>
+      <Ionicons
+        name={visible ? 'eye-outline' : 'eye-off-outline'}
+        size={size}
+        color={color}
+      />
+    </View>
+  );
+}
