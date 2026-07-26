@@ -87,23 +87,6 @@ export function CloverIcon({
   );
 }
 
-export function ShareIcon({
-  color = colors.ink,
-  size = 28,
-}: IconProps) {
-  return (
-    <View style={[styles.frame, { width: size, height: size }]}>
-      <View style={styles.shareCanvas}>
-        <View style={[styles.shareLineTop, { backgroundColor: color }]} />
-        <View style={[styles.shareLineBottom, { backgroundColor: color }]} />
-        <View style={[styles.shareNodeLeft, { backgroundColor: color }]} />
-        <View style={[styles.shareNodeTop, { backgroundColor: color }]} />
-        <View style={[styles.shareNodeBottom, { backgroundColor: color }]} />
-      </View>
-    </View>
-  );
-}
-
 export function HideoutIcon({ size = 28 }: IconProps) {
   return (
     <View style={[styles.frame, { width: size, height: size }]}>

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
+  Animated,
   Pressable,
   Text,
   TextInput,
@@ -7,6 +8,8 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { HeartIcon } from '../../assets/icons';
+import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/components/ui.styles';
 
 export function Logo({
@@ -67,16 +70,18 @@ export function PrimaryButton({
 export function Field({
   label,
   style,
+  error,
   ...props
-}: TextInputProps & { label?: string; style?: ViewStyle }) {
+}: TextInputProps & { label?: string; style?: ViewStyle; error?: string }) {
   return (
     <View style={style}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <TextInput
         placeholderTextColor="#A4B0AD"
-        style={styles.input}
+        style={[styles.input, error && styles.inputError]}
         {...props}
       />
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   );
 }
@@ -98,6 +103,52 @@ export function ChoiceChip({
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
         {selected ? '✓  ' : ''}{label}
       </Text>
+    </Pressable>
+  );
+}
+
+export function AnimatedHeartButton({
+  liked,
+  onToggle,
+  size = 24,
+  color = colors.ink,
+  accessibilityLabel,
+}: {
+  liked: boolean;
+  onToggle: () => void;
+  size?: number;
+  color?: string;
+  accessibilityLabel?: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePress = () => {
+    onToggle();
+    scale.setValue(1);
+    Animated.sequence([
+      Animated.spring(scale, {
+        toValue: 1.4,
+        speed: 40,
+        bounciness: 14,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        speed: 22,
+        bounciness: 8,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      accessibilityLabel={accessibilityLabel ?? (liked ? '좋아요 취소' : '좋아요')}
+    >
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <HeartIcon size={size} color={liked ? colors.coral : color} filled={liked} />
+      </Animated.View>
     </Pressable>
   );
 }

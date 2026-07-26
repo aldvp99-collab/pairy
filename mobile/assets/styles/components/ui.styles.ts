@@ -35,6 +35,8 @@ export const styles = StyleSheet.create({
     minHeight: 56, borderWidth: 1.5, borderColor: colors.line, borderRadius: 17,
     paddingHorizontal: 18, color: colors.ink, fontSize: 16, backgroundColor: colors.surface,
   },
+  inputError: { borderColor: colors.coral },
+  fieldError: { color: colors.coral, fontSize: 12, fontWeight: '700', marginTop: 6 },
   chip: {
     minHeight: 48, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1.5,
     borderColor: colors.line, backgroundColor: colors.surface,

@@ -23,11 +23,13 @@ const tabs: { key: MainTab; label: string }[] = [
 interface MainNavigationProps {
   activeTab: MainTab;
   onNavigate: (tab: MainTab) => void;
+  badges?: Partial<Record<MainTab, boolean>>;
 }
 
 export function MainNavigation({
   activeTab,
   onNavigate,
+  badges,
 }: MainNavigationProps) {
   return (
     <View style={styles.container}>
@@ -42,6 +44,11 @@ export function MainNavigation({
             style={styles.item}
           >
             <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
+              {badges?.[tab.key] && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>N</Text>
+                </View>
+              )}
               {tab.key === 'home' && <HomeIcon size={24} />}
               {tab.key === 'likes' && (
                 <HeartIcon
