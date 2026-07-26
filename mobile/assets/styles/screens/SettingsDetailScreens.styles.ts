@@ -4,24 +4,6 @@ import { colors, shadow } from '../theme';
 
 export const styles = StyleSheet.create({
   container: { ...commonStyles.screen, backgroundColor: colors.background },
-  header: {
-    minHeight: 60,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  backButton: {
-    width: 36, height: 36, borderRadius: 13,
-    backgroundColor: colors.mintPale,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  backIcon: { color: colors.ink, fontSize: 31, lineHeight: 32, marginTop: -3 },
-  headerTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
-  headerSpacer: { width: 36 },
   scroll: { padding: 22, paddingBottom: 50 },
   hero: {
     borderRadius: 28, backgroundColor: colors.mintPale,

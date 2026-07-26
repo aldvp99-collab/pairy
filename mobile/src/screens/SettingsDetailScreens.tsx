@@ -13,32 +13,13 @@ import {
 import { EyeIcon } from '../../assets/icons';
 import { styles } from '../../assets/styles/screens/SettingsDetailScreens.styles';
 import { colors } from '../../assets/styles/theme';
+import { BackHeader } from '../components/ScreenHeader';
 import {
   getPasswordRules,
   isValidPassword,
 } from '../utils/passwordValidation';
 
-function DetailHeader({
-  title,
-  onBack,
-}: {
-  title: string;
-  onBack: () => void;
-}) {
-  return (
-    <View style={styles.header}>
-      <Pressable
-        onPress={onBack}
-        style={styles.backButton}
-        accessibilityLabel={`${title}에서 돌아가기`}
-      >
-        <Text style={styles.backIcon}>‹</Text>
-      </Pressable>
-      <Text style={styles.headerTitle}>{title}</Text>
-      <View style={styles.headerSpacer} />
-    </View>
-  );
-}
+const DetailHeader = BackHeader;
 
 export function SupportScreen({ onBack }: { onBack: () => void }) {
   return (
@@ -402,7 +383,7 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.passwordHeroEmoji}>🔑</Text>
           <Text style={styles.passwordHeroTitle}>안전한 비밀번호를 사용하세요</Text>
           <Text style={styles.passwordHeroText}>
-            영문, 숫자, 특수문자를 포함해 8~16자로 설정해주세요.
+            영문, 숫자, 특수문자를 포함해 8~64자로 설정해주세요.
           </Text>
         </View>
 
@@ -421,10 +402,10 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           onChangeText={setNewPassword}
           visible={showNew}
           onToggleVisible={() => setShowNew(current => !current)}
-          maxLength={16}
+          maxLength={64}
         />
         <View style={styles.rules}>
-          <Rule label="8~16자" valid={validLength} />
+          <Rule label="8~64자" valid={validLength} />
           <Rule label="영문 포함" valid={hasLetter} />
           <Rule label="숫자 포함" valid={hasNumber} />
           <Rule label="특수문자 포함" valid={hasSpecial} />
@@ -436,7 +417,7 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
           onChangeText={setConfirmPassword}
           visible={showConfirm}
           onToggleVisible={() => setShowConfirm(current => !current)}
-          maxLength={16}
+          maxLength={64}
           message={
             confirmPassword.length === 0
               ? undefined

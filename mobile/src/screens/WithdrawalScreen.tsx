@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { styles } from '../../assets/styles/screens/WithdrawalScreen.styles';
+import { BackHeader } from '../components/ScreenHeader';
 
 const reasons = [
   '원하는 인연을 만나기 어려워요',
@@ -60,17 +61,11 @@ export function WithdrawalScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.backButton}
-          accessibilityLabel="설정으로 돌아가기"
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>계정 탈퇴</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <BackHeader
+        title="계정 탈퇴"
+        onBack={onBack}
+        backLabel="설정으로 돌아가기"
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
