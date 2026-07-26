@@ -1,22 +1,40 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
+import { AnimatedHeartButton } from '../components/ui';
 import { CreateHobbyPostScreen } from './CreateHobbyPostScreen';
+import { HobbyGramDetailScreen } from './HobbyGramDetailScreen';
 import {
-  ChatBubbleIcon,
-  CloverIcon,
-  HeartIcon,
-  ShareIcon,
-} from '../../assets/icons';
+  CommentItem,
+  CreateHobbyNoteScreen,
+  HobbyNoteDetailScreen,
+  HobbyNotePost,
+} from './HobbyNoteScreens';
+import { ChatBubbleIcon, CloverIcon } from '../../assets/icons';
 import { colors } from '../../assets/styles/theme';
 import { HOBBY_LABELS } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/HobbyScreen.styles';
 
 type HobbyMode = 'gram' | 'note';
 
-const initialGramPosts = [
+export interface GramPost {
+  id: number;
+  avatar: string;
+  name: string;
+  location: string;
+  image: string;
+  hobby: string;
+  likes: number;
+  liked: boolean;
+  caption: string;
+  comments: CommentItem[];
+  time: string;
+}
+
+const initialGramPosts: GramPost[] = [
   {
+    id: 1,
     avatar: '🐰',
     name: '하루',
     location: '서울 한강공원',
@@ -24,11 +42,16 @@ const initialGramPosts = [
       'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1200&q=85',
     hobby: '러닝',
     likes: 128,
+    liked: false,
     caption: '퇴근 후 천천히 5km. 오늘 노을은 오래 기억하고 싶다 🏃',
-    comments: 14,
+    comments: [
+      { id: 1, avatar: '🦊', name: '소라', text: '노을 색감 미쳤네요!', time: '9분 전' },
+      { id: 2, avatar: '🐻', name: '민준', text: '저도 같이 뛰고 싶어요 🏃', time: '3분 전' },
+    ],
     time: '12분 전',
   },
   {
+    id: 2,
     avatar: '🐻',
     name: '민준',
     location: '서울 성수동',
@@ -36,11 +59,15 @@ const initialGramPosts = [
       'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=1200&q=85',
     hobby: '맛집탐방',
     likes: 94,
+    liked: false,
     caption: '골목 안에서 발견한 작은 라멘집. 따뜻한 국물이 딱 좋았어요.',
-    comments: 8,
+    comments: [
+      { id: 1, avatar: '🐱', name: '윤서', text: '위치 좀 알려주세요!', time: '40분 전' },
+    ],
     time: '1시간 전',
   },
   {
+    id: 3,
     avatar: '🐱',
     name: '윤서',
     location: 'DDP 전시관',
@@ -48,51 +75,153 @@ const initialGramPosts = [
       'https://images.unsplash.com/photo-1564399579883-451a5d44ec08?auto=format&fit=crop&w=1200&q=85',
     hobby: '전시',
     likes: 211,
+    liked: false,
     caption: '사진보다 실제 색감이 훨씬 좋았던 전시. 같이 볼 사람?',
-    comments: 23,
+    comments: [
+      { id: 1, avatar: '🐶', name: '소라', text: '저 완전 가고 싶었어요!', time: '2시간 전' },
+      { id: 2, avatar: '🦊', name: '도윤', text: '이번 주말 같이 봐요 😊', time: '1시간 전' },
+      { id: 3, avatar: '🐻', name: '민준', text: '전시 이름이 뭐예요?', time: '50분 전' },
+    ],
     time: '3시간 전',
   },
 ];
 
-const hobbyNoteCategories = ['전체', ...HOBBY_LABELS];
+const feedCategories = ['전체', ...HOBBY_LABELS];
 
-type GramPost = (typeof initialGramPosts)[number];
-
-const posts = [
+const initialNotePosts: HobbyNotePost[] = [
   {
+    id: 1,
     avatar: '🐰',
     name: '하루',
     hobby: '러닝',
     title: '오늘 한강 노을이 정말 예뻤어요',
     body: '천천히 5km 달리고 좋아하는 음악까지 들으니 완벽한 저녁!',
-    reactions: '♡ 18   ◌ 4',
+    likes: 18,
+    liked: false,
+    comments: [
+      { id: 1, avatar: '🐶', name: '소라', text: '저도 여기 가보고 싶었어요!', time: '5분 전' },
+      { id: 2, avatar: '🦊', name: '도윤', text: '다음 취미 모임으로 함께해요 🙌', time: '2분 전' },
+    ],
+    time: '방금 전',
   },
   {
+    id: 2,
     avatar: '🐻',
     name: '민준',
     hobby: '맛집탐방',
     title: '성수동에서 찾은 작은 라멘집',
     body: '웨이팅은 조금 있었지만 국물이 깔끔해서 다음에 또 가고 싶어요.',
-    reactions: '♡ 27   ◌ 9',
+    likes: 27,
+    liked: false,
+    comments: [
+      { id: 1, avatar: '🐱', name: '윤서', text: '저도 다음에 같이 가요!', time: '10분 전' },
+    ],
+    time: '18분 전',
   },
   {
+    id: 3,
     avatar: '🐱',
     name: '윤서',
     hobby: '전시',
     title: '주말엔 색감 좋은 전시 어때요?',
     body: '사진보다 실제 작품이 훨씬 좋았어요. 전시 좋아하는 분과 이야기하고 싶어요.',
-    reactions: '♡ 36   ◌ 12',
+    likes: 36,
+    liked: false,
+    comments: [
+      { id: 1, avatar: '🐰', name: '하루', text: '저 완전 관심 있어요!', time: '30분 전' },
+      { id: 2, avatar: '🐻', name: '민준', text: '어디서 하는 전시인가요?', time: '20분 전' },
+    ],
+    time: '1시간 전',
   },
 ];
 
 export function HobbyScreen({
   onNavigate,
+  initialCategory,
+  onInitialCategoryHandled,
+  badges,
 }: {
   onNavigate: (tab: MainTab) => void;
+  initialCategory?: string | null;
+  onInitialCategoryHandled?: () => void;
+  badges?: Partial<Record<MainTab, boolean>>;
 }) {
   const [mode, setMode] = useState<HobbyMode>('gram');
   const [creatingPost, setCreatingPost] = useState(false);
+  const [creatingNote, setCreatingNote] = useState(false);
+  const [selectedGramPostId, setSelectedGramPostId] = useState<number | null>(null);
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(null);
   const [gramPosts, setGramPosts] = useState<GramPost[]>(initialGramPosts);
+  const [notePosts, setNotePosts] = useState<HobbyNotePost[]>(initialNotePosts);
+  const [gramCategory, setGramCategory] = useState('전체');
+  const [noteCategory, setNoteCategory] = useState('전체');
+
+  useEffect(() => {
+    if (!initialCategory) return;
+    setMode('gram');
+    setGramCategory(initialCategory);
+    onInitialCategoryHandled?.();
+  }, [initialCategory, onInitialCategoryHandled]);
+
+  const toggleGramLike = (id: number) => {
+    setGramPosts(current =>
+      current.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: post.liked ? post.likes - 1 : post.likes + 1,
+            }
+          : post,
+      ),
+    );
+  };
+
+  const addGramComment = (id: number, text: string) => {
+    setGramPosts(current =>
+      current.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              comments: [
+                ...post.comments,
+                { id: Date.now(), avatar: '🐰', name: '하루', text, time: '방금 전' },
+              ],
+            }
+          : post,
+      ),
+    );
+  };
+
+  const toggleNoteLike = (id: number) => {
+    setNotePosts(current =>
+      current.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: post.liked ? post.likes - 1 : post.likes + 1,
+            }
+          : post,
+      ),
+    );
+  };
+
+  const addNoteComment = (id: number, text: string) => {
+    setNotePosts(current =>
+      current.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              comments: [
+                ...post.comments,
+                { id: Date.now(), avatar: '🐰', name: '하루', text, time: '방금 전' },
+              ],
+            }
+          : post,
+      ),
+    );
+  };
 
   if (creatingPost) {
     return (
@@ -101,6 +230,7 @@ export function HobbyScreen({
         onSubmit={({ caption, hobby }) => {
           setGramPosts(current => [
             {
+              id: Date.now(),
               avatar: '🐰',
               name: '하루',
               location: '나의 아지트',
@@ -108,14 +238,60 @@ export function HobbyScreen({
                 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
               hobby,
               likes: 0,
+              liked: false,
               caption,
-              comments: 0,
+              comments: [],
               time: '방금 전',
             },
             ...current,
           ]);
           setCreatingPost(false);
         }}
+      />
+    );
+  }
+  if (creatingNote) {
+    return (
+      <CreateHobbyNoteScreen
+        onBack={() => setCreatingNote(false)}
+        onSubmit={note => {
+          setNotePosts(current => [
+            {
+              ...note,
+              id: Date.now(),
+              avatar: '🐰',
+              name: '하루',
+              likes: 0,
+              liked: false,
+              comments: [],
+              time: '방금 전',
+            },
+            ...current,
+          ]);
+          setCreatingNote(false);
+        }}
+      />
+    );
+  }
+  const selectedGramPost = gramPosts.find(post => post.id === selectedGramPostId);
+  if (selectedGramPost) {
+    return (
+      <HobbyGramDetailScreen
+        post={selectedGramPost}
+        onBack={() => setSelectedGramPostId(null)}
+        onToggleLike={() => toggleGramLike(selectedGramPost.id)}
+        onAddComment={text => addGramComment(selectedGramPost.id, text)}
+      />
+    );
+  }
+  const selectedNote = notePosts.find(post => post.id === selectedNoteId);
+  if (selectedNote) {
+    return (
+      <HobbyNoteDetailScreen
+        post={selectedNote}
+        onBack={() => setSelectedNoteId(null)}
+        onToggleLike={() => toggleNoteLike(selectedNote.id)}
+        onAddComment={text => addNoteComment(selectedNote.id, text)}
       />
     );
   }
@@ -139,29 +315,93 @@ export function HobbyScreen({
 
       {mode === 'gram' ? (
         <HobbyGram
-          posts={gramPosts}
+          posts={
+            gramCategory === '전체'
+              ? gramPosts
+              : gramPosts.filter(post => post.hobby === gramCategory)
+          }
+          category={gramCategory}
+          onChangeCategory={setGramCategory}
           onCreatePost={() => setCreatingPost(true)}
+          onOpenPost={setSelectedGramPostId}
+          onToggleLike={toggleGramLike}
         />
       ) : (
-        <HobbyNote />
+        <HobbyNote
+          posts={
+            noteCategory === '전체'
+              ? notePosts
+              : notePosts.filter(post => post.hobby === noteCategory)
+          }
+          category={noteCategory}
+          onChangeCategory={setNoteCategory}
+          onOpen={id => setSelectedNoteId(id)}
+          onCreate={() => setCreatingNote(true)}
+          onToggleLike={toggleNoteLike}
+        />
       )}
-      <MainNavigation activeTab="hobby" onNavigate={onNavigate} />
+      <MainNavigation activeTab="hobby" onNavigate={onNavigate} badges={badges} />
     </View>
+  );
+}
+
+function CategoryFilterRow({
+  value,
+  onChange,
+  padded,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  padded?: boolean;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.categoryRow,
+        padded && styles.categoryRowPadded,
+      ]}
+    >
+      {feedCategories.map(item => {
+        const active = item === value;
+        return (
+          <Pressable
+            key={item}
+            onPress={() => onChange(item)}
+            style={[styles.category, active && styles.categoryActive]}
+          >
+            <Text style={[styles.categoryText, active && styles.categoryTextActive]}>
+              {item}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
 function HobbyGram({
   posts,
+  category,
+  onChangeCategory,
   onCreatePost,
+  onOpenPost,
+  onToggleLike,
 }: {
   posts: GramPost[];
+  category: string;
+  onChangeCategory: (value: string) => void;
   onCreatePost: () => void;
+  onOpenPost: (id: number) => void;
+  onToggleLike: (id: number) => void;
 }) {
   return (
     <ScrollView
       contentContainerStyle={styles.gramScroll}
       showsVerticalScrollIndicator={false}
     >
+      <CategoryFilterRow value={category} onChange={onChangeCategory} padded />
       <View style={styles.createPost}>
         <View style={styles.createPostAvatar}>
           <Text style={styles.createPostAvatarEmoji}>🐰</Text>
@@ -182,7 +422,11 @@ function HobbyGram({
       </View>
 
       {posts.map(post => (
-        <View key={`${post.name}-${post.time}`} style={styles.gramPost}>
+        <Pressable
+          key={post.id}
+          style={styles.gramPost}
+          onPress={() => onOpenPost(post.id)}
+        >
           <View style={styles.gramAuthorRow}>
             <View style={styles.gramAvatar}>
               <Text style={styles.gramAvatarEmoji}>{post.avatar}</Text>
@@ -204,10 +448,14 @@ function HobbyGram({
 
           <View style={styles.gramActions}>
             <View style={styles.gramActionsLeft}>
-              <Pressable accessibilityLabel="좋아요">
-                <HeartIcon size={24} />
-              </Pressable>
-              <Pressable accessibilityLabel="댓글 달기">
+              <AnimatedHeartButton
+                liked={post.liked}
+                onToggle={() => onToggleLike(post.id)}
+              />
+              <Pressable
+                accessibilityLabel="댓글 달기"
+                onPress={() => onOpenPost(post.id)}
+              >
                 <View style={styles.gramCommentOffset}>
                   <ChatBubbleIcon
                     size={24}
@@ -215,9 +463,6 @@ function HobbyGram({
                     fillColor="transparent"
                   />
                 </View>
-              </Pressable>
-              <Pressable accessibilityLabel="게시글 공유하기">
-                <ShareIcon size={18} />
               </Pressable>
             </View>
           </View>
@@ -228,81 +473,87 @@ function HobbyGram({
               <Text style={styles.gramCaptionName}>{post.name} </Text>
               {post.caption}
             </Text>
-            <Text style={styles.gramComments}>
-              댓글 {post.comments}개 모두 보기
-            </Text>
+            <Pressable onPress={() => onOpenPost(post.id)}>
+              <Text style={styles.gramComments}>
+                댓글 {post.comments.length}개 모두 보기
+              </Text>
+            </Pressable>
             <Text style={styles.gramTime}>{post.time}</Text>
           </View>
-        </View>
+        </Pressable>
       ))}
     </ScrollView>
   );
 }
 
-function HobbyNote() {
+function HobbyNote({
+  posts,
+  category,
+  onChangeCategory,
+  onOpen,
+  onCreate,
+  onToggleLike,
+}: {
+  posts: HobbyNotePost[];
+  category: string;
+  onChangeCategory: (value: string) => void;
+  onOpen: (id: number) => void;
+  onCreate: () => void;
+  onToggleLike: (id: number) => void;
+}) {
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoryRow}
-      >
-        {hobbyNoteCategories.map((item, index) => (
-          <View
-            key={item}
-            style={[styles.category, index === 0 && styles.categoryActive]}
-          >
-            <Text
-              style={[
-                styles.categoryText,
-                index === 0 && styles.categoryTextActive,
-              ]}
-            >
-              {item}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
+      <CategoryFilterRow value={category} onChange={onChangeCategory} />
+      <Pressable style={styles.noteWriteTop} onPress={onCreate}>
+        <Text style={styles.noteWriteIcon}>＋</Text>
+        <View style={styles.noteWriteCopy}>
+          <Text style={styles.noteWriteTitle}>새 취미노트 쓰기</Text>
+          <Text style={styles.noteWriteHint}>궁금한 점이나 취미 이야기를 나눠보세요.</Text>
+        </View>
+        <Text style={styles.noteWriteChevron}>›</Text>
+      </Pressable>
       {posts.map(post => (
-        <View key={post.title} style={styles.post}>
+        <Pressable key={post.id} style={styles.post} onPress={() => onOpen(post.id)}>
           <View style={styles.authorRow}>
             <View style={styles.postAvatar}>
               <Text style={styles.avatarText}>{post.avatar}</Text>
             </View>
             <View style={styles.authorCopy}>
               <Text style={styles.author}>{post.name}</Text>
-              <Text style={styles.postHobby}>#{post.hobby} · 방금 전</Text>
+              <Text style={styles.postHobby}>#{post.hobby} · {post.time}</Text>
             </View>
             <Text style={styles.more}>•••</Text>
           </View>
           <Text style={styles.postTitle}>{post.title}</Text>
           <Text style={styles.postBody}>{post.body}</Text>
           <View style={styles.noteReactions}>
-            <Pressable style={styles.noteReaction} accessibilityLabel="좋아요">
-              <HeartIcon size={21} color={colors.coral} />
-              <Text style={styles.noteReactionCount}>
-                {post.reactions.match(/♡ (\d+)/)?.[1] ?? '0'}
-              </Text>
-            </Pressable>
-            <Pressable style={styles.noteReaction} accessibilityLabel="댓글">
+            <View style={styles.noteReaction}>
+              <AnimatedHeartButton
+                liked={post.liked}
+                onToggle={() => onToggleLike(post.id)}
+                size={21}
+                color={colors.coral}
+              />
+              <Text style={styles.noteReactionCount}>{post.likes}</Text>
+            </View>
+            <Pressable
+              style={styles.noteReaction}
+              accessibilityLabel="댓글"
+              onPress={() => onOpen(post.id)}
+            >
               <ChatBubbleIcon
                 size={20}
                 color={colors.coral}
                 fillColor="transparent"
               />
-              <Text style={styles.noteReactionCount}>
-                {post.reactions.match(/◌ (\d+)/)?.[1] ?? '0'}
-              </Text>
+              <Text style={styles.noteReactionCount}>{post.comments.length}</Text>
             </Pressable>
           </View>
-        </View>
+        </Pressable>
       ))}
-      <Pressable style={styles.writeButton}>
-        <Text style={styles.writeText}>＋ 취미노트 쓰기</Text>
-      </Pressable>
     </ScrollView>
   );
 }

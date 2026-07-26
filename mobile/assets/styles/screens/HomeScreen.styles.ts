@@ -40,15 +40,6 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: -1,
   },
-  countBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    backgroundColor: colors.coralPale,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: { color: colors.coral, fontWeight: '900', fontSize: 18 },
   matchCard: {
     backgroundColor: colors.surface,
     borderRadius: 30,
@@ -103,6 +94,19 @@ export const styles = StyleSheet.create({
     marginTop: 20,
   },
   shareAction: { marginTop: 10 },
+  pagerDots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 14,
+  },
+  pagerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.line,
+  },
+  pagerDotActive: { width: 16, backgroundColor: colors.coral },
   tags: {
     flexDirection: 'row',
     flexWrap: 'wrap',

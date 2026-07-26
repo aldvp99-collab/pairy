@@ -85,11 +85,21 @@ export default function App() {
       {screen === 'main' && activeTab === 'home' && (
         <HomeScreen
           onProfile={() => setProfileOpen(true)}
-          onNavigate={setActiveTab}
+          onNavigate={navigate}
+          onSelectHobbyCategory={label => {
+            setPendingHobbyCategory(label);
+            navigate('hobby');
+          }}
+          badges={newActivity}
         />
       )}
       {screen === 'main' && activeTab === 'hobby' && (
-        <HobbyScreen onNavigate={setActiveTab} />
+        <HobbyScreen
+          onNavigate={navigate}
+          initialCategory={pendingHobbyCategory}
+          onInitialCategoryHandled={() => setPendingHobbyCategory(null)}
+          badges={newActivity}
+        />
       )}
       {screen === 'main' && activeTab === 'likes' && (
         <LikesScreen onNavigate={setActiveTab} />
