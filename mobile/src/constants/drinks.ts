@@ -5,6 +5,9 @@ export const DRINK_COSTS = {
   voiceTalkExtension: 3,
   selfieScoreRequest: 9,
   profileView: 5,
+  hobbyShare: 5,
+  likeSend: 5,
+  quickVoiceMatch: 5,
   directChatOpen: 25,
   mannerDeposit: 5,
 } as const;
