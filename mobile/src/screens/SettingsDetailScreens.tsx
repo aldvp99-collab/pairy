@@ -22,6 +22,12 @@ import {
 const DetailHeader = BackHeader;
 
 export function SupportScreen({ onBack }: { onBack: () => void }) {
+  const [emailInquiryOpen, setEmailInquiryOpen] = useState(false);
+
+  if (emailInquiryOpen) {
+    return <EmailInquiryScreen onBack={() => setEmailInquiryOpen(false)} />;
+  }
+
   return (
     <View style={styles.container}>
       <DetailHeader title="고객센터" onBack={onBack} />
@@ -36,7 +42,11 @@ export function SupportScreen({ onBack }: { onBack: () => void }) {
         </View>
 
         <Text style={styles.sectionTitle}>이메일 문의</Text>
-        <Pressable style={styles.emailCard}>
+        <Pressable
+          style={styles.emailCard}
+          onPress={() => setEmailInquiryOpen(true)}
+          accessibilityLabel="이메일 문의 작성"
+        >
           <View style={styles.rowIcon}><Text style={styles.rowEmoji}>✉️</Text></View>
           <View style={styles.rowCopy}>
             <Text style={styles.rowTitle}>al.dvp99@gmail.com</Text>
@@ -78,6 +88,131 @@ export function SupportScreen({ onBack }: { onBack: () => void }) {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+function EmailInquiryScreen({ onBack }: { onBack: () => void }) {
+  const [category, setCategory] = useState('이용 문의');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const canSubmit =
+    email.includes('@') &&
+    subject.trim().length >= 2 &&
+    body.trim().length >= 10;
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <DetailHeader title="이메일 문의" onBack={onBack} />
+      <ScrollView
+        contentContainerStyle={styles.inquiryScroll}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View style={styles.inquiryHero}>
+          <Text style={styles.inquiryEmoji}>✉️</Text>
+          <Text style={styles.inquiryTitle}>Pairy 고객센터에 문의하기</Text>
+          <Text style={styles.inquiryDescription}>
+            문의 내용을 자세히 남겨주시면 확인 후 이메일로 답변드릴게요.
+          </Text>
+        </View>
+
+        <Text style={styles.inquiryLabel}>문의 유형</Text>
+        <View style={styles.inquiryCategories}>
+          {['이용 문의', '결제·드링크', '신고·안전', '기타'].map(item => (
+            <Pressable
+              key={item}
+              onPress={() => setCategory(item)}
+              style={[
+                styles.inquiryCategory,
+                category === item && styles.inquiryCategoryActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.inquiryCategoryText,
+                  category === item && styles.inquiryCategoryTextActive,
+                ]}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.inquiryLabel}>답변받을 이메일</Text>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="example@email.com"
+          placeholderTextColor={colors.muted}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          style={styles.inquiryInput}
+        />
+
+        <Text style={styles.inquiryLabel}>제목</Text>
+        <TextInput
+          value={subject}
+          onChangeText={setSubject}
+          placeholder="문의 제목을 입력해주세요"
+          placeholderTextColor={colors.muted}
+          maxLength={60}
+          style={styles.inquiryInput}
+        />
+
+        <Text style={styles.inquiryLabel}>문의 내용</Text>
+        <TextInput
+          value={body}
+          onChangeText={setBody}
+          placeholder="문의 내용을 10자 이상 자세히 작성해주세요."
+          placeholderTextColor={colors.muted}
+          multiline
+          maxLength={1000}
+          textAlignVertical="top"
+          style={styles.inquiryBodyInput}
+        />
+        <Text style={styles.inquiryCounter}>{body.length}/1000</Text>
+
+        <View style={styles.inquiryNotice}>
+          <Text style={styles.inquiryNoticeText}>
+            접수된 문의는 영업일 기준 1~2일 이내에 답변드려요.
+          </Text>
+        </View>
+
+        <Pressable
+          disabled={!canSubmit}
+          onPress={() => setSubmitted(true)}
+          style={[
+            styles.inquirySubmit,
+            !canSubmit && styles.inquirySubmitDisabled,
+          ]}
+        >
+          <Text style={styles.inquirySubmitText}>문의 보내기</Text>
+        </Pressable>
+      </ScrollView>
+
+      <AppModal
+        visible={submitted}
+        emoji="📨"
+        title="문의가 접수됐어요"
+        subtitle={`작성해주신 이메일로 영업일 기준 1~2일 이내에 답변드릴게요.\n문의 유형: ${category}`}
+        actions={[
+          {
+            label: '확인',
+            onPress: () => {
+              setSubmitted(false);
+              onBack();
+            },
+          },
+        ]}
+        onRequestClose={() => setSubmitted(false)}
+      />
+    </KeyboardAvoidingView>
   );
 }
 
@@ -395,7 +530,7 @@ export function ChangePasswordScreen({ onBack }: { onBack: () => void }) {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
       <DetailHeader title="비밀번호 변경" onBack={onBack} />

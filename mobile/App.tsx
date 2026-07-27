@@ -14,14 +14,17 @@ import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { colors } from './assets/styles/theme';
 import { styles } from './assets/styles/App.styles';
 import { DrinkProvider } from './src/context/DrinkContext';
+import { SwipeBackProvider } from './src/context/SwipeBackContext';
 
 type Screen = 'welcome' | 'auth' | 'signup' | 'main';
 
 export default function App() {
   return (
-    <DrinkProvider>
-      <AppContent />
-    </DrinkProvider>
+    <SwipeBackProvider>
+      <DrinkProvider>
+        <AppContent />
+      </DrinkProvider>
+    </SwipeBackProvider>
   );
 }
 

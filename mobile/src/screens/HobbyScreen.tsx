@@ -5,6 +5,7 @@ import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
 import { AnimatedHeartButton } from '../components/ui';
 import { CreateHobbyPostScreen } from './CreateHobbyPostScreen';
 import { HobbyGramDetailScreen } from './HobbyGramDetailScreen';
+import { ReportModal } from '../components/ReportModal';
 import {
   CommentItem,
   CreateHobbyNoteScreen,
@@ -155,6 +156,7 @@ export function HobbyScreen({
   const [notePosts, setNotePosts] = useState<HobbyNotePost[]>(initialNotePosts);
   const [gramCategory, setGramCategory] = useState('전체');
   const [noteCategory, setNoteCategory] = useState('전체');
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialCategory) return;
@@ -227,15 +229,14 @@ export function HobbyScreen({
     return (
       <CreateHobbyPostScreen
         onBack={() => setCreatingPost(false)}
-        onSubmit={({ caption, hobby }) => {
+        onSubmit={({ caption, hobby, image }) => {
           setGramPosts(current => [
             {
               id: Date.now(),
               avatar: '🐰',
               name: '하루',
               location: '나의 아지트',
-              image:
-                'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
+              image,
               hobby,
               likes: 0,
               liked: false,
@@ -325,6 +326,7 @@ export function HobbyScreen({
           onCreatePost={() => setCreatingPost(true)}
           onOpenPost={setSelectedGramPostId}
           onToggleLike={toggleGramLike}
+          onReport={name => setReportTarget(`${name}님의 취미그램 게시글`)}
         />
       ) : (
         <HobbyNote
@@ -338,9 +340,15 @@ export function HobbyScreen({
           onOpen={id => setSelectedNoteId(id)}
           onCreate={() => setCreatingNote(true)}
           onToggleLike={toggleNoteLike}
+          onReport={name => setReportTarget(`${name}님의 취미노트 게시글`)}
         />
       )}
       <MainNavigation activeTab="hobby" onNavigate={onNavigate} badges={badges} />
+      <ReportModal
+        visible={reportTarget !== null}
+        target={reportTarget ?? '게시글'}
+        onClose={() => setReportTarget(null)}
+      />
     </View>
   );
 }
@@ -388,6 +396,7 @@ function HobbyGram({
   onCreatePost,
   onOpenPost,
   onToggleLike,
+  onReport,
 }: {
   posts: GramPost[];
   category: string;
@@ -395,6 +404,7 @@ function HobbyGram({
   onCreatePost: () => void;
   onOpenPost: (id: number) => void;
   onToggleLike: (id: number) => void;
+  onReport: (name: string) => void;
 }) {
   return (
     <ScrollView
@@ -437,7 +447,15 @@ function HobbyGram({
                 {post.location} · #{post.hobby}
               </Text>
             </View>
-            <Text style={styles.more}>•••</Text>
+            <Pressable
+              onPress={event => {
+                event.stopPropagation();
+                onReport(post.name);
+              }}
+              accessibilityLabel={`${post.name}님의 게시글 신고`}
+            >
+              <Text style={styles.more}>•••</Text>
+            </Pressable>
           </View>
 
           <Image
@@ -473,11 +491,12 @@ function HobbyGram({
               <Text style={styles.gramCaptionName}>{post.name} </Text>
               {post.caption}
             </Text>
-            <Pressable onPress={() => onOpenPost(post.id)}>
-              <Text style={styles.gramComments}>
-                댓글 {post.comments.length}개 모두 보기
+            {post.comments.slice(-3).map(comment => (
+              <Text key={comment.id} style={styles.gramPreviewComment}>
+                <Text style={styles.gramCaptionName}>{comment.name} </Text>
+                {comment.text}
               </Text>
-            </Pressable>
+            ))}
             <Text style={styles.gramTime}>{post.time}</Text>
           </View>
         </Pressable>
@@ -493,6 +512,7 @@ function HobbyNote({
   onOpen,
   onCreate,
   onToggleLike,
+  onReport,
 }: {
   posts: HobbyNotePost[];
   category: string;
@@ -500,6 +520,7 @@ function HobbyNote({
   onOpen: (id: number) => void;
   onCreate: () => void;
   onToggleLike: (id: number) => void;
+  onReport: (name: string) => void;
 }) {
   return (
     <ScrollView
@@ -525,7 +546,15 @@ function HobbyNote({
               <Text style={styles.author}>{post.name}</Text>
               <Text style={styles.postHobby}>#{post.hobby} · {post.time}</Text>
             </View>
-            <Text style={styles.more}>•••</Text>
+            <Pressable
+              onPress={event => {
+                event.stopPropagation();
+                onReport(post.name);
+              }}
+              accessibilityLabel={`${post.name}님의 게시글 신고`}
+            >
+              <Text style={styles.more}>•••</Text>
+            </Pressable>
           </View>
           <Text style={styles.postTitle}>{post.title}</Text>
           <Text style={styles.postBody}>{post.body}</Text>

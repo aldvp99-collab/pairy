@@ -10,7 +10,6 @@ import { useDrinks } from '../context/DrinkContext';
 
 const INITIAL_CALL_SECONDS = 10 * 60;
 const EXTENSION_SECONDS = 5 * 60;
-const MAX_CALL_SECONDS = 30 * 60;
 
 export function VoiceCallScreen({
   name,
@@ -83,7 +82,6 @@ export function VoiceCallScreen({
       connected &&
       remaining <= EXTENSION_SECONDS &&
       remaining > 0 &&
-      allowedSeconds < MAX_CALL_SECONDS &&
       promptedAtLimit.current !== allowedSeconds
     ) {
       promptedAtLimit.current = allowedSeconds;
@@ -94,7 +92,6 @@ export function VoiceCallScreen({
   const formattedTime = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const remainingSeconds = Math.max(0, allowedSeconds - seconds);
   const formattedRemaining = `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
-  const canExtend = allowedSeconds < MAX_CALL_SECONDS;
 
   const rippleStyle = (value: Animated.Value) => ({
     opacity: value.interpolate({
@@ -130,7 +127,7 @@ export function VoiceCallScreen({
       </View>
 
       <View style={styles.callControls}>
-        {connected && canExtend && (
+        {connected && (
           <Pressable
             onPress={() => setExtensionOpen(true)}
             style={styles.extendButton}
@@ -169,9 +166,7 @@ export function VoiceCallScreen({
               if (
                 spend(DRINK_COSTS.voiceTalkExtension, '보이스톡 5분 연장')
               ) {
-                setAllowedSeconds(current =>
-                  Math.min(MAX_CALL_SECONDS, current + EXTENSION_SECONDS),
-                );
+                setAllowedSeconds(current => current + EXTENSION_SECONDS);
                 setExtensionCount(current => current + 1);
                 setExtensionOpen(false);
               }

@@ -59,7 +59,12 @@ export const styles = StyleSheet.create({
   createEyebrow: { color: colors.coral, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   createTitle: { color: colors.ink, fontSize: 28, lineHeight: 38, fontWeight: '900', marginTop: 10, marginBottom: 28 },
   fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '800', marginBottom: 9, marginTop: 16 },
-  categories: { flexDirection: 'row', gap: 8, paddingRight: 12 },
+  categories: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingRight: 12,
+    marginBottom: 12,
+  },
   category: {
     paddingVertical: 9, paddingHorizontal: 13, borderRadius: 13,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,

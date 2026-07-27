@@ -9,6 +9,7 @@ import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/screens/LikesScreen.styles';
 import { ProfileModal } from './ProfileModal';
 import { DRINK_COSTS } from '../constants/drinks';
+import { useDrinks } from '../context/DrinkContext';
 
 type LikeMode = 'received' | 'sent';
 
@@ -75,6 +76,7 @@ export function LikesScreen({
   badges?: Partial<Record<MainTab, boolean>>;
   onRequestChat: (person: { name: string; emoji: string }) => void;
 }) {
+  const { spend } = useDrinks();
   const [mode, setMode] = useState<LikeMode>('received');
   const [received, setReceived] = useState<LikePerson[]>(initialReceived);
   const [likeSendTarget, setLikeSendTarget] = useState<LikePerson | null>(null);
@@ -222,9 +224,7 @@ export function LikesScreen({
                     style={styles.secondaryButton}
                     onPress={() => setProfileTarget(person)}
                   >
-                    <Text style={styles.secondaryText}>
-                      프로필 보기 · {DRINK_COSTS.profileView}개
-                    </Text>
+                    <Text style={styles.secondaryText}>프로필 보기</Text>
                   </Pressable>
                   {person.replied ? (
                     <Pressable
@@ -253,9 +253,16 @@ export function LikesScreen({
         visible={likeSendStep === 'confirm'}
         emoji="💌"
         title="호감을 보내시겠어요?"
-        subtitle="따뜻한 한마디를 함께 보내면 마음을 더 잘 전할 수 있어요."
+        subtitle={`드링크 ${DRINK_COSTS.likeSend}개가 소모됩니다.`}
         actions={[
-          { label: '확인', onPress: () => setLikeSendStep('compose') },
+          {
+            label: '확인',
+            onPress: () => {
+              if (spend(DRINK_COSTS.likeSend, '받은 호감에 호감 보내기')) {
+                setLikeSendStep('compose');
+              }
+            },
+          },
           { label: '취소', onPress: resetLikeSend, secondary: true },
         ]}
         onRequestClose={resetLikeSend}

@@ -360,7 +360,7 @@ export function SignupScreen({ step, onBack, onNext }: SignupScreenProps) {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.back}>

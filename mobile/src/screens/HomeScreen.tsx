@@ -204,9 +204,16 @@ export function HomeScreen({
         visible={shareStep === 'confirm'}
         emoji="🥤"
         title="취미를 공유하시겠어요?"
-        subtitle="공유할 취미 이야기를 작성해 주세요."
+        subtitle={`드링크 ${DRINK_COSTS.hobbyShare}개가 소모됩니다.`}
         actions={[
-          { label: '확인', onPress: () => setShareStep('compose') },
+          {
+            label: '확인',
+            onPress: () => {
+              if (spend(DRINK_COSTS.hobbyShare, '홈 취미 공유')) {
+                setShareStep('compose');
+              }
+            },
+          },
           { label: '취소', onPress: () => setShareStep('idle'), secondary: true },
         ]}
         onRequestClose={() => setShareStep('idle')}

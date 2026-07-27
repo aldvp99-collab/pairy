@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +15,7 @@ import { HOBBY_LABELS } from '../constants/hobbies';
 import { AnimatedHeartButton, Field, PrimaryButton } from '../components/ui';
 import { BackHeader } from '../components/ScreenHeader';
 import { ProfileModal } from './ProfileModal';
+import { ReportModal } from '../components/ReportModal';
 
 export interface CommentItem {
   id: number;
@@ -49,11 +50,31 @@ export function HobbyNoteDetailScreen({
   onAddComment: (text: string) => void;
 }) {
   const [comment, setComment] = useState('');
+  const commentScrollRef = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  const scrollViewportHeight = useRef(0);
+  const lastCommentBottom = useRef(0);
+  const ensureAfterSubmit = useRef(false);
+
+  const ensureLatestCommentVisible = () => {
+    setTimeout(() => {
+      const visibleBottom = scrollOffset.current + scrollViewportHeight.current;
+      const requiredBottom = lastCommentBottom.current + 12;
+      if (requiredBottom > visibleBottom) {
+        commentScrollRef.current?.scrollTo({
+          y: scrollOffset.current + requiredBottom - visibleBottom,
+          animated: true,
+        });
+      }
+    }, 80);
+  };
   const [profileOpen, setProfileOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const submitComment = () => {
     const text = comment.trim();
     if (!text) return;
+    ensureAfterSubmit.current = true;
     onAddComment(text);
     setComment('');
   };
@@ -64,7 +85,19 @@ export function HobbyNoteDetailScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackHeader title="취미노트" onBack={onBack} size="large" />
-      <ScrollView contentContainerStyle={styles.detailScroll}>
+      <ScrollView
+        ref={commentScrollRef}
+        contentContainerStyle={styles.detailScroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        onLayout={event => {
+          scrollViewportHeight.current = event.nativeEvent.layout.height;
+        }}
+        onScroll={event => {
+          scrollOffset.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
+      >
         <Pressable
           style={styles.authorRow}
           onPress={() => setProfileOpen(true)}
@@ -75,6 +108,15 @@ export function HobbyNoteDetailScreen({
             <Text style={styles.authorName}>{post.name}</Text>
             <Text style={styles.meta}>#{post.hobby} · {post.time}</Text>
           </View>
+          <Pressable
+            onPress={event => {
+              event.stopPropagation();
+              setReportOpen(true);
+            }}
+            accessibilityLabel="게시글 신고"
+          >
+            <Text>•••</Text>
+          </Pressable>
         </Pressable>
         <Text style={styles.detailTitle}>{post.title}</Text>
         <Text style={styles.detailBody}>{post.body}</Text>
@@ -94,9 +136,34 @@ export function HobbyNoteDetailScreen({
           </View>
         </View>
         <View style={styles.divider} />
-        <Text style={styles.commentHeading}>댓글 {post.comments.length}</Text>
-        {post.comments.map(item => (
-          <View key={item.id} style={styles.commentRow}>
+        <Text
+          style={styles.commentHeading}
+          onLayout={event => {
+            if (post.comments.length === 0) {
+              const { y, height } = event.nativeEvent.layout;
+              lastCommentBottom.current = y + height;
+            }
+          }}
+        >
+          댓글 {post.comments.length}
+        </Text>
+        {post.comments.map((item, index) => (
+          <View
+            key={item.id}
+            style={styles.commentRow}
+            onLayout={
+              index === post.comments.length - 1
+                ? event => {
+                    const { y, height } = event.nativeEvent.layout;
+                    lastCommentBottom.current = y + height;
+                    if (ensureAfterSubmit.current) {
+                      ensureAfterSubmit.current = false;
+                      ensureLatestCommentVisible();
+                    }
+                  }
+                : undefined
+            }
+          >
             <View style={styles.commentAvatar}>
               <Text style={styles.commentAvatarEmoji}>{item.avatar}</Text>
             </View>
@@ -114,6 +181,7 @@ export function HobbyNoteDetailScreen({
         <TextInput
           value={comment}
           onChangeText={setComment}
+          onFocus={ensureLatestCommentVisible}
           placeholder="따뜻한 댓글을 남겨주세요"
           placeholderTextColor={colors.muted}
           style={styles.commentInput}
@@ -141,6 +209,11 @@ export function HobbyNoteDetailScreen({
           quote: '취미 이야기로 편하게 대화해봐요!',
         }}
       />
+      <ReportModal
+        visible={reportOpen}
+        target={`${post.name}님의 취미노트 게시글`}
+        onClose={() => setReportOpen(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -160,12 +233,13 @@ export function CreateHobbyNoteScreen({
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <BackHeader title="취미노트 쓰기" onBack={onBack} size="large" />
       <ScrollView
         contentContainerStyle={styles.createScroll}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <Text style={styles.createEyebrow}>NEW HOBBY NOTE</Text>
         <Text style={styles.createTitle}>취미 이야기를{'\n'}들려주세요</Text>

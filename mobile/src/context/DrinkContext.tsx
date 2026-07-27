@@ -26,6 +26,8 @@ interface DrinkContextValue {
   charge: (amount: number, title: string) => void;
   openDirectChat: (name: string) => boolean;
   settleDeposit: (result: 'completed' | 'compensated') => void;
+  unlockedProfileIds: ReadonlySet<string>;
+  unlockProfile: (profileId: string, name: string) => 'unlocked' | 'charged' | 'insufficient';
 }
 
 const DrinkContext = createContext<DrinkContextValue | null>(null);
@@ -34,6 +36,9 @@ export function DrinkProvider({ children }: { children: ReactNode }) {
   const [balance, setBalance] = useState(MAX_DRINK_BALANCE);
   const [lockedDeposit, setLockedDeposit] = useState(0);
   const [transactions, setTransactions] = useState<DrinkTransaction[]>([]);
+  const [unlockedProfileIds, setUnlockedProfileIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const addTransaction = useCallback((
     title: string,
@@ -100,6 +105,18 @@ export function DrinkProvider({ children }: { children: ReactNode }) {
     );
   }, [addTransaction, lockedDeposit]);
 
+  const unlockProfile = useCallback(
+    (profileId: string, name: string) => {
+      if (unlockedProfileIds.has(profileId)) return 'unlocked' as const;
+      if (balance < DRINK_COSTS.profileView) return 'insufficient' as const;
+      setBalance(current => current - DRINK_COSTS.profileView);
+      setUnlockedProfileIds(current => new Set(current).add(profileId));
+      addTransaction(`${name}님 프로필 열람`, -DRINK_COSTS.profileView, 'spend');
+      return 'charged' as const;
+    },
+    [addTransaction, balance, unlockedProfileIds],
+  );
+
   const value = useMemo(
     () => ({
       balance,
@@ -109,6 +126,8 @@ export function DrinkProvider({ children }: { children: ReactNode }) {
       charge,
       openDirectChat,
       settleDeposit,
+      unlockedProfileIds,
+      unlockProfile,
     }),
     [
       balance,
@@ -118,6 +137,8 @@ export function DrinkProvider({ children }: { children: ReactNode }) {
       settleDeposit,
       spend,
       transactions,
+      unlockedProfileIds,
+      unlockProfile,
     ],
   );
 

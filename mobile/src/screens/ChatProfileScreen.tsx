@@ -1,9 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/screens/ChatProfileScreen.styles';
 import { BackHeader } from '../components/ScreenHeader';
-import { DRINK_COSTS } from '../constants/drinks';
-import { useDrinks } from '../context/DrinkContext';
+import { ReportModal } from '../components/ReportModal';
 
 export function ChatProfileScreen({
   name,
@@ -16,28 +15,25 @@ export function ChatProfileScreen({
   onBack: () => void;
   onStartCall: () => void;
 }) {
-  const { spend } = useDrinks();
-  const charged = useRef(false);
-
-  useEffect(() => {
-    if (!charged.current) {
-      charged.current = true;
-      spend(DRINK_COSTS.profileView, '프로필 보기');
-    }
-  }, [spend]);
-
+  const [reportOpen, setReportOpen] = React.useState(false);
   return (
     <View style={styles.container}>
-      <BackHeader title="프로필" onBack={onBack} size="large" />
+      <BackHeader
+        title="프로필"
+        onBack={onBack}
+        size="large"
+        right={
+          <Pressable onPress={() => setReportOpen(true)}>
+            <Text>신고</Text>
+          </Pressable>
+        }
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <View style={styles.avatar}><Text style={styles.avatarEmoji}>{emoji}</Text></View>
           <View style={styles.onlineBadge}><View style={styles.onlineDot} /><Text style={styles.onlineText}>활동 중</Text></View>
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.location}>서울 성동구 · 3.2km</Text>
-          <Text style={styles.location}>
-            프로필 열람 · 드링크 {DRINK_COSTS.profileView}개
-          </Text>
           <Text style={styles.bio}>전시와 맛집 탐방을 좋아해요. 편안하게 취미 이야기 나눠요 🌿</Text>
         </View>
         <View style={styles.hobbyCard}>
@@ -69,6 +65,11 @@ export function ChatProfileScreen({
           <Text style={styles.callButtonText}>보이스톡</Text>
         </Pressable>
       </ScrollView>
+      <ReportModal
+        visible={reportOpen}
+        target={`${name}님`}
+        onClose={() => setReportOpen(false)}
+      />
     </View>
   );
 }

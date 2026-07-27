@@ -1,5 +1,14 @@
 import React from 'react';
-import { Modal, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { PrimaryButton } from './ui';
 import { colors } from '../../assets/styles/theme';
 import { styles } from '../../assets/styles/components/ComposeModal.styles';
@@ -33,8 +42,20 @@ export function ComposeModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable
+          style={{ flex: 1 }}
+          onPress={onCancel}
+        >
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+        <Pressable style={styles.card} onPress={event => event.stopPropagation()}>
           <View style={styles.emojiWrap}>
             <Text style={styles.emoji}>{emoji}</Text>
           </View>
@@ -61,8 +82,10 @@ export function ComposeModal({
             />
             <PrimaryButton label="취소" onPress={onCancel} secondary />
           </View>
-        </View>
-      </View>
+        </Pressable>
+        </ScrollView>
+        </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
