@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -19,6 +19,7 @@ import {
   INSUFFICIENT_DRINK_NOTICE,
 } from '../constants/drinks';
 import { useDrinks } from '../context/DrinkContext';
+import { useSwipeBack } from '../context/SwipeBackContext';
 
 export interface ChatRoomInfo {
   title: string;
@@ -94,12 +95,18 @@ export function ChatRoomScreen({
   room: ChatRoomInfo;
   onBack: () => void;
 }) {
-  const { spend } = useDrinks();
+  useSwipeBack(onBack);
+  const { spend, unlockedProfileIds, unlockProfile } = useDrinks();
+  const messageScrollRef = useRef<ScrollView>(null);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(
     room.isGroup ? groupMessages : directMessages,
   );
   const [profileTarget, setProfileTarget] = useState<{
+    name: string;
+    emoji: string;
+  } | null>(null);
+  const [pendingProfileTarget, setPendingProfileTarget] = useState<{
     name: string;
     emoji: string;
   } | null>(null);
@@ -200,7 +207,7 @@ export function ChatRoomScreen({
     content = (
       <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.header}>
           <Pressable
@@ -227,8 +234,14 @@ export function ChatRoomScreen({
         </View>
 
         <ScrollView
+          ref={messageScrollRef}
           contentContainerStyle={styles.messages}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={() =>
+            messageScrollRef.current?.scrollToEnd({ animated: true })
+          }
         >
           <View style={styles.dateBadge}>
             <Text style={styles.dateText}>오늘</Text>
@@ -253,7 +266,7 @@ export function ChatRoomScreen({
                 <Pressable
                   style={styles.messageAvatar}
                   onPress={() =>
-                    setProfileTarget({
+                    setPendingProfileTarget({
                       name: room.isGroup ? item.sender ?? '참여자' : room.title,
                       emoji: room.isGroup ? '🐻' : room.emoji,
                     })
@@ -390,6 +403,12 @@ export function ChatRoomScreen({
             <TextInput
               value={message}
               onChangeText={setMessage}
+              onFocus={() =>
+                setTimeout(
+                  () => messageScrollRef.current?.scrollToEnd({ animated: true }),
+                  120,
+                )
+              }
               onSubmitEditing={sendMessage}
               placeholder="메시지를 입력해주세요"
               placeholderTextColor="#9AA8A5"
@@ -415,6 +434,43 @@ export function ChatRoomScreen({
   return (
     <>
       {content}
+      <AppModal
+        visible={pendingProfileTarget !== null}
+        emoji="👤"
+        title={`${pendingProfileTarget?.name ?? ''}님의 프로필을 열람할까요?`}
+        subtitle={
+          pendingProfileTarget &&
+          unlockedProfileIds.has(pendingProfileTarget.name)
+            ? '이미 열람한 프로필이에요. 추가 드링크 없이 볼 수 있어요.'
+            : `처음 열람할 때 드링크 ${DRINK_COSTS.profileView}개가 소모되며, 이후에는 계속 무료로 볼 수 있어요.`
+        }
+        actions={[
+          {
+            label:
+              pendingProfileTarget &&
+              unlockedProfileIds.has(pendingProfileTarget.name)
+                ? '프로필 보기'
+                : `드링크 ${DRINK_COSTS.profileView}개로 열람하기`,
+            onPress: () => {
+              if (!pendingProfileTarget) return;
+              const result = unlockProfile(
+                pendingProfileTarget.name,
+                pendingProfileTarget.name,
+              );
+              if (result !== 'insufficient') {
+                setProfileTarget(pendingProfileTarget);
+              }
+              setPendingProfileTarget(null);
+            },
+          },
+          {
+            label: '취소',
+            onPress: () => setPendingProfileTarget(null),
+            secondary: true,
+          },
+        ]}
+        onRequestClose={() => setPendingProfileTarget(null)}
+      />
       <AppModal
         visible={pendingCallTarget !== null}
         emoji="🎙️"

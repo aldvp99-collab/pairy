@@ -14,7 +14,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    marginBottom: 10,
   },
   searchIcon: { color: colors.muted, fontSize: 24, marginRight: 10 },
   searchText: { color: colors.muted, fontSize: 12 },

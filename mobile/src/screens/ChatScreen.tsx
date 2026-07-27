@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { MainNavigation, MainTab } from '../components/MainNavigation';
 import { ScreenHeader, SegmentTabs } from '../components/ScreenHeader';
 import { AppModal } from '../components/AppModal';
@@ -14,6 +22,7 @@ import { styles } from '../../assets/styles/screens/ChatScreen.styles';
 import { ChatRoomScreen, ChatRoomInfo } from './ChatRoomScreen';
 import { CreateGroupChatScreen } from './CreateGroupChatScreen';
 import { useDrinks } from '../context/DrinkContext';
+import { ReportModal } from '../components/ReportModal';
 
 type ChatMode = 'direct' | 'group' | 'voice';
 
@@ -71,6 +80,130 @@ const initialGroupRooms = [
 type GroupRoom = (typeof initialGroupRooms)[number];
 type DirectChat = (typeof initialDirectChats)[number];
 
+function SwipeableChatRow({
+  name,
+  onReport,
+  onSwipeStateChange,
+  children,
+}: {
+  name: string;
+  onReport: (name: string) => void;
+  onSwipeStateChange: (swiping: boolean) => void;
+  children: React.ReactNode;
+}) {
+  const translateX = React.useRef(new Animated.Value(0)).current;
+  const [actionVisible, setActionVisible] = useState(false);
+  const isOpen = React.useRef(false);
+  const panResponder = React.useMemo(
+    () => {
+      const isHorizontalGesture = (dx: number, dy: number) =>
+        Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy) * 1.25;
+
+      return (
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          isHorizontalGesture(gesture.dx, gesture.dy) &&
+          (gesture.dx < 0 || (isOpen.current && gesture.dx > 0)),
+        onMoveShouldSetPanResponderCapture: (_, gesture) =>
+          isHorizontalGesture(gesture.dx, gesture.dy) &&
+          (gesture.dx < 0 || (isOpen.current && gesture.dx > 0)),
+        onPanResponderGrant: () => {
+          onSwipeStateChange(true);
+          translateX.setOffset(isOpen.current ? -84 : 0);
+          translateX.setValue(0);
+          setActionVisible(true);
+        },
+        onPanResponderMove: (_, gesture) => {
+          const start = isOpen.current ? -84 : 0;
+          const next = Math.max(-84, Math.min(0, start + gesture.dx));
+          translateX.setValue(next - start);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          translateX.flattenOffset();
+          const shouldReveal = isOpen.current
+            ? false
+            : gesture.dx < -36 || gesture.vx < -0.35;
+          isOpen.current = shouldReveal;
+          const animation = shouldReveal
+            ? Animated.spring(translateX, {
+                toValue: -84,
+                speed: 24,
+                bounciness: 4,
+                useNativeDriver: true,
+              })
+            : Animated.timing(translateX, {
+                toValue: 0,
+                duration: 180,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+              });
+          animation.start(() => {
+            if (!shouldReveal) setActionVisible(false);
+            onSwipeStateChange(false);
+          });
+        },
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderTerminate: () => {
+          translateX.flattenOffset();
+          Animated.timing(translateX, {
+            toValue: isOpen.current ? -84 : 0,
+            duration: 180,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start(() => {
+            if (!isOpen.current) setActionVisible(false);
+            onSwipeStateChange(false);
+          });
+        },
+      })
+      );
+    },
+    [onSwipeStateChange, translateX],
+  );
+
+  return (
+    <View
+      style={{
+        overflow: 'hidden',
+        borderRadius: 22,
+        marginBottom: 10,
+        backgroundColor: colors.surface,
+      }}
+    >
+      {actionVisible && (
+        <Pressable
+        onPress={() => {
+          isOpen.current = false;
+          translateX.setOffset(0);
+          translateX.setValue(0);
+          setActionVisible(false);
+          onReport(name);
+        }}
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 76,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.coral,
+        }}
+        accessibilityLabel={`${name}님 신고`}
+      >
+        <Text style={{ color: colors.white, fontWeight: '900' }}>신고</Text>
+      </Pressable>
+      )}
+      <Animated.View
+        style={{ transform: [{ translateX }] }}
+        {...panResponder.panHandlers}
+      >
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
 export function ChatScreen({
   onNavigate,
   badges,
@@ -94,6 +227,7 @@ export function ChatScreen({
     name: string;
     emoji: string;
   } | null>(null);
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (pendingChatTarget) {
@@ -183,7 +317,11 @@ export function ChatScreen({
       />
 
       {mode === 'direct' && (
-        <DirectChats chats={directChats} onOpenRoom={setSelectedRoom} />
+        <DirectChats
+          chats={directChats}
+          onOpenRoom={setSelectedRoom}
+          onReport={setReportTarget}
+        />
       )}
       {mode === 'group' && (
         <GroupChats
@@ -225,6 +363,11 @@ export function ChatScreen({
         ]}
         onRequestClose={() => setChatOpenRequest(null)}
       />
+      <ReportModal
+        visible={reportTarget !== null}
+        target={`${reportTarget ?? ''}님의 채팅방`}
+        onClose={() => setReportTarget(null)}
+      />
     </View>
   );
 }
@@ -232,58 +375,69 @@ export function ChatScreen({
 function DirectChats({
   chats,
   onOpenRoom,
+  onReport,
 }: {
   chats: DirectChat[];
   onOpenRoom: (room: ChatRoomInfo) => void;
+  onReport: (name: string) => void;
 }) {
+  const [swiping, setSwiping] = useState(false);
+
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
+      scrollEnabled={!swiping}
     >
       <View style={styles.search}>
         <Text style={styles.searchIcon}>⌕</Text>
         <Text style={styles.searchText}>대화 상대를 검색해보세요</Text>
       </View>
       {chats.map(chat => (
-        <Pressable
+        <SwipeableChatRow
           key={chat.name}
-          style={styles.chatRow}
-          onPress={() =>
-            onOpenRoom({
-              title: chat.name,
-              emoji: chat.emoji,
-              subtitle: chat.message,
-              isGroup: false,
-            })
-          }
+          name={chat.name}
+          onReport={onReport}
+          onSwipeStateChange={setSwiping}
         >
-          <View style={[styles.avatar, { backgroundColor: chat.color }]}>
-            <Text style={styles.avatarEmoji}>{chat.emoji}</Text>
-            <View style={styles.online} />
-          </View>
-          <View style={styles.chatCopy}>
-            <View style={styles.chatTitleRow}>
-              <Text style={styles.chatName}>{chat.name}</Text>
-              <Text style={styles.chatTime}>{chat.time}</Text>
+          <Pressable
+            style={styles.chatRow}
+            onPress={() =>
+              onOpenRoom({
+                title: chat.name,
+                emoji: chat.emoji,
+                subtitle: chat.message,
+                isGroup: false,
+              })
+            }
+          >
+            <View style={[styles.avatar, { backgroundColor: chat.color }]}>
+              <Text style={styles.avatarEmoji}>{chat.emoji}</Text>
+              <View style={styles.online} />
             </View>
-            <Text style={styles.chatMessage} numberOfLines={1}>
-              {chat.message}
-            </Text>
-          </View>
-          {chat.unread > 0 && (
-            <View style={styles.unread}>
-              <Text style={styles.unreadText}>{chat.unread}</Text>
+            <View style={styles.chatCopy}>
+              <View style={styles.chatTitleRow}>
+                <Text style={styles.chatName}>{chat.name}</Text>
+                <Text style={styles.chatTime}>{chat.time}</Text>
+              </View>
+              <Text style={styles.chatMessage} numberOfLines={1}>
+                {chat.message}
+              </Text>
             </View>
-          )}
-        </Pressable>
+            {chat.unread > 0 && (
+              <View style={styles.unread}>
+                <Text style={styles.unreadText}>{chat.unread}</Text>
+              </View>
+            )}
+          </Pressable>
+        </SwipeableChatRow>
       ))}
       <View style={styles.safety}>
         <Text style={styles.safetyEmoji}>🛟</Text>
         <View style={styles.safetyCopy}>
           <Text style={styles.safetyTitle}>Pairy가 대화를 지켜드려요</Text>
           <Text style={styles.safetyText}>
-            불편한 메시지는 길게 눌러 바로 신고할 수 있어요.
+            채팅방을 왼쪽으로 밀어 상대방을 신고할 수 있어요.
           </Text>
         </View>
       </View>
@@ -350,6 +504,7 @@ function GroupChats({
 }
 
 function VoiceTalk() {
+  const { spend } = useDrinks();
   const [matching, setMatching] = useState(false);
   const [target, setTarget] = useState<'male' | 'female' | 'all'>('all');
 
@@ -365,7 +520,7 @@ function VoiceTalk() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.voiceCard}>
-        <Text style={styles.voiceEyebrow}>30초 취향 보이스톡</Text>
+        <Text style={styles.voiceEyebrow}>빠른 만남 · 같은 이상형 보이스톡</Text>
         <Text style={styles.voiceTitle}>
           {matching ? '취향이 닮은 사람을\n찾고 있어요' : '누구와 이야기할까요?'}
         </Text>
@@ -392,7 +547,15 @@ function VoiceTalk() {
           ))}
         </View>
         <Pressable
-          onPress={() => setMatching(current => !current)}
+          onPress={() => {
+            if (matching) {
+              setMatching(false);
+              return;
+            }
+            if (spend(DRINK_COSTS.quickVoiceMatch, '빠른 만남 보이스 매칭')) {
+              setMatching(true);
+            }
+          }}
           style={[styles.goButton, matching && styles.goButtonMatching]}
         >
           <Text style={styles.goButtonText}>{matching ? '•••' : 'GO'}</Text>
@@ -400,7 +563,7 @@ function VoiceTalk() {
         <Text style={styles.voiceHint}>
           {matching
             ? '잠시만 기다려주세요. 곧 연결할게요.'
-            : '서로의 프로필은 대화가 끝난 뒤 공개돼요.'}
+            : `같은 이상형의 이성을 빠르게 찾아드려요 · 드링크 ${DRINK_COSTS.quickVoiceMatch}개`}
         </Text>
       </View>
     </ScrollView>
