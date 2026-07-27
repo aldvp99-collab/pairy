@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { PrimaryButton } from './ui';
 import { styles } from '../../assets/styles/components/AppModal.styles';
 
@@ -24,15 +24,21 @@ export function AppModal({
   actions: AppModalAction[];
   onRequestClose?: () => void;
 }) {
+  const closeAction =
+    onRequestClose ??
+    actions.find(action => action.secondary)?.onPress ??
+    actions.at(-1)?.onPress ??
+    actions[0]?.onPress;
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onRequestClose ?? actions[0]?.onPress}
+      onRequestClose={closeAction}
     >
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
+      <Pressable style={styles.backdrop} onPress={closeAction}>
+        <Pressable style={styles.card} onPress={event => event.stopPropagation()}>
           <View style={styles.emojiWrap}>
             <Text style={styles.emoji}>{emoji}</Text>
           </View>
@@ -48,8 +54,8 @@ export function AppModal({
               />
             ))}
           </View>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }

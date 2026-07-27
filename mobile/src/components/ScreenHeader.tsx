@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { styles } from '../../assets/styles/components/ScreenHeader.styles';
 import { colors } from '../../assets/styles/theme';
+import { useSwipeBack } from '../context/SwipeBackContext';
 
 interface ScreenHeaderProps {
   eyebrow: string;
@@ -45,6 +46,7 @@ export function BackHeader({
   right?: ReactNode;
   size?: 'default' | 'large';
 }) {
+  useSwipeBack(onBack);
   const s = size === 'large' ? largeBackHeaderStyles : backHeaderStyles;
   return (
     <View style={s.header}>
