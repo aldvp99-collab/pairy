@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { HOBBY_LABELS } from '../constants/hobbies';
 import { styles } from '../../assets/styles/screens/CreateHobbyPostScreen.styles';
 
@@ -16,7 +17,7 @@ const hobbies = HOBBY_LABELS;
 
 interface CreateHobbyPostScreenProps {
   onBack: () => void;
-  onSubmit: (post: { caption: string; hobby: string }) => void;
+  onSubmit: (post: { caption: string; hobby: string; image: string }) => void;
 }
 
 export function CreateHobbyPostScreen({
@@ -25,13 +26,24 @@ export function CreateHobbyPostScreen({
 }: CreateHobbyPostScreenProps) {
   const [caption, setCaption] = useState('');
   const [hobby, setHobby] = useState('러닝');
-  const [photoSelected, setPhotoSelected] = useState(false);
-  const canSubmit = caption.trim().length > 0 && photoSelected;
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const canSubmit = caption.trim().length > 0 && photoUri !== null;
+
+  const selectPhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+    });
+    const asset = result.assets?.[0];
+    if (!result.canceled && asset) setPhotoUri(asset.uri);
+  };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.header}>
         <Pressable
@@ -45,7 +57,9 @@ export function CreateHobbyPostScreen({
         <Text style={styles.headerTitle}>새 취미그램</Text>
         <Pressable
           disabled={!canSubmit}
-          onPress={() => onSubmit({ caption: caption.trim(), hobby })}
+          onPress={() =>
+            photoUri && onSubmit({ caption: caption.trim(), hobby, image: photoUri })
+          }
         >
           <Text
             style={[
@@ -61,17 +75,18 @@ export function CreateHobbyPostScreen({
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
         <Pressable
           style={styles.photoArea}
-          onPress={() => setPhotoSelected(true)}
+          onPress={selectPhoto}
         >
-          {photoSelected ? (
+          {photoUri ? (
             <>
               <Image
                 source={{
-                  uri: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
+                  uri: photoUri,
                 }}
                 style={styles.photoPreview}
               />
@@ -147,7 +162,9 @@ export function CreateHobbyPostScreen({
       <View style={styles.bottomAction}>
         <Pressable
           disabled={!canSubmit}
-          onPress={() => onSubmit({ caption: caption.trim(), hobby })}
+          onPress={() =>
+            photoUri && onSubmit({ caption: caption.trim(), hobby, image: photoUri })
+          }
           style={[
             styles.submitButton,
             !canSubmit && styles.submitButtonDisabled,

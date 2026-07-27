@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -16,6 +16,7 @@ import { BackHeader } from '../components/ScreenHeader';
 import { AnimatedHeartButton } from '../components/ui';
 import { GramPost } from './HobbyScreen';
 import { ProfileModal } from './ProfileModal';
+import { ReportModal } from '../components/ReportModal';
 
 export function HobbyGramDetailScreen({
   post,
@@ -29,11 +30,31 @@ export function HobbyGramDetailScreen({
   onAddComment: (text: string) => void;
 }) {
   const [comment, setComment] = useState('');
+  const commentScrollRef = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  const scrollViewportHeight = useRef(0);
+  const lastCommentBottom = useRef(0);
+  const ensureAfterSubmit = useRef(false);
+
+  const ensureLatestCommentVisible = () => {
+    setTimeout(() => {
+      const visibleBottom = scrollOffset.current + scrollViewportHeight.current;
+      const requiredBottom = lastCommentBottom.current + 12;
+      if (requiredBottom > visibleBottom) {
+        commentScrollRef.current?.scrollTo({
+          y: scrollOffset.current + requiredBottom - visibleBottom,
+          animated: true,
+        });
+      }
+    }, 80);
+  };
   const [profileOpen, setProfileOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const submitComment = () => {
     const text = comment.trim();
     if (!text) return;
+    ensureAfterSubmit.current = true;
     onAddComment(text);
     setComment('');
   };
@@ -44,7 +65,19 @@ export function HobbyGramDetailScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackHeader title="취미그램" onBack={onBack} size="large" />
-      <ScrollView contentContainerStyle={styles.detailScroll}>
+      <ScrollView
+        ref={commentScrollRef}
+        contentContainerStyle={styles.detailScroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        onLayout={event => {
+          scrollViewportHeight.current = event.nativeEvent.layout.height;
+        }}
+        onScroll={event => {
+          scrollOffset.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
+      >
         <Pressable
           style={styles.authorRow}
           onPress={() => setProfileOpen(true)}
@@ -59,6 +92,15 @@ export function HobbyGramDetailScreen({
               {post.location} · #{post.hobby}
             </Text>
           </View>
+          <Pressable
+            onPress={event => {
+              event.stopPropagation();
+              setReportOpen(true);
+            }}
+            accessibilityLabel="게시글 신고"
+          >
+            <Text>•••</Text>
+          </Pressable>
         </Pressable>
         <Image
           source={{ uri: post.image }}
@@ -82,9 +124,34 @@ export function HobbyGramDetailScreen({
           </View>
         </View>
         <View style={styles.divider} />
-        <Text style={styles.commentHeading}>댓글 {post.comments.length}</Text>
-        {post.comments.map(item => (
-          <View key={item.id} style={styles.commentRow}>
+        <Text
+          style={styles.commentHeading}
+          onLayout={event => {
+            if (post.comments.length === 0) {
+              const { y, height } = event.nativeEvent.layout;
+              lastCommentBottom.current = y + height;
+            }
+          }}
+        >
+          댓글 {post.comments.length}
+        </Text>
+        {post.comments.map((item, index) => (
+          <View
+            key={item.id}
+            style={styles.commentRow}
+            onLayout={
+              index === post.comments.length - 1
+                ? event => {
+                    const { y, height } = event.nativeEvent.layout;
+                    lastCommentBottom.current = y + height;
+                    if (ensureAfterSubmit.current) {
+                      ensureAfterSubmit.current = false;
+                      ensureLatestCommentVisible();
+                    }
+                  }
+                : undefined
+            }
+          >
             <View style={styles.commentAvatar}>
               <Text style={styles.commentAvatarEmoji}>{item.avatar}</Text>
             </View>
@@ -102,6 +169,7 @@ export function HobbyGramDetailScreen({
         <TextInput
           value={comment}
           onChangeText={setComment}
+          onFocus={ensureLatestCommentVisible}
           placeholder="따뜻한 댓글을 남겨주세요"
           placeholderTextColor={colors.muted}
           style={styles.commentInput}
@@ -128,6 +196,11 @@ export function HobbyGramDetailScreen({
           tags: [post.hobby],
           quote: '취미 이야기로 편하게 대화해봐요!',
         }}
+      />
+      <ReportModal
+        visible={reportOpen}
+        target={`${post.name}님의 취미그램 게시글`}
+        onClose={() => setReportOpen(false)}
       />
     </KeyboardAvoidingView>
   );

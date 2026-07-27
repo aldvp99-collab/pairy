@@ -104,7 +104,12 @@ export const styles = StyleSheet.create({
     marginTop: 7,
   },
   gramCaptionName: { fontWeight: '900' },
-  gramComments: { color: colors.muted, fontSize: 11, marginTop: 8 },
+  gramPreviewComment: {
+    color: colors.muted,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 5,
+  },
   gramTime: { color: '#AAB5B2', fontSize: 9, marginTop: 7 },
   categoryRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
   categoryRowPadded: { paddingHorizontal: 22 },
