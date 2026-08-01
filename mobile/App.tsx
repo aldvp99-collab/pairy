@@ -146,10 +146,20 @@ function AppContent() {
           onLogoutComplete={() => {
             setActiveTab('home');
             setScreen('auth');
+            setSignupData(null);
+            setPhoneVerified(false);
+            setBio('');
+            setTagline('');
+            setPhotoUri(null);
           }}
           onWithdrawComplete={() => {
             setActiveTab('home');
             setScreen('auth');
+            setSignupData(null);
+            setPhoneVerified(false);
+            setBio('');
+            setTagline('');
+            setPhotoUri(null);
           }}
         />
       )}
